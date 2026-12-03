@@ -43,9 +43,9 @@
     "build": "tsup",
     "clean": "rm -rf dist",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src tests .storybook gates",
-    "format": "prettier --write \"{src,tests,.storybook,gates}/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"{src,tests,.storybook,gates}/**/*.{ts,tsx}\"",
+    "lint": "eslint src tests .storybook gates fixtures",
+    "format": "prettier --write \"{src,tests,.storybook,gates,fixtures}/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"{src,tests,.storybook,gates,fixtures}/**/*.{ts,tsx}\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -58,6 +58,7 @@
     "@artisanpack-ui/hooks-js": "^1.0.0"
   },
   "peerDependencies": {
+    "@artisanpack-ui/behavior": "^1.0.0",
     "@artisanpack-ui/css": "^1.0.0",
     "@artisanpack-ui/ecommerce-storefront-core": "^1.0.0",
     "@artisanpack-ui/react": "^2.1.0",
@@ -70,6 +71,7 @@
     "access": "public"
   },
   "devDependencies": {
+    "@artisanpack-ui/behavior": "^1.0.0",
     "@artisanpack-ui/css": "^1.0.0",
     "@artisanpack-ui/ecommerce-storefront-core": "^1.0.0",
     "@artisanpack-ui/manifest": "^1.0.0",

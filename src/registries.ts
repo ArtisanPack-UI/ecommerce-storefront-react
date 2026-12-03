@@ -16,6 +16,8 @@ import {
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import type { ComponentType } from 'react';
 
+import { registerStorefrontIcons } from './icons';
+
 /**
  * Any React component a registry holds. Each registry documents the props
  * its components receive.
@@ -42,7 +44,8 @@ let registries: ReactStorefrontRegistries | null = null;
 
 /**
  * Adds a built-in registration. The storefront's own modules call this
- * when they load; it must run before the first page renders.
+ * when they load. Added after the registries exist, it fills only the keys
+ * nothing has taken, so it never replaces a satellite's component.
  *
  * @since 1.0.0
  *
@@ -54,8 +57,31 @@ export function addBuiltInRegistration(
   builtIns.push(register);
 
   if (null !== registries) {
-    register(registries);
+    register(keepExisting(registries));
   }
+}
+
+/**
+ * The registries, with `register()` skipping keys that are already taken.
+ *
+ * @param current - The live registries.
+ * @returns A view whose registrations never replace an entry.
+ */
+function keepExisting(current: ReactStorefrontRegistries): ReactStorefrontRegistries {
+  const view: Record<string, unknown> = {};
+
+  for (const [name, registry] of Object.entries(current)) {
+    view[name] = {
+      ...registry,
+      register: (key: string, component: RegisteredComponent, options?: { position?: number }) => {
+        if (!registry.has(key)) {
+          registry.register(key, component, options);
+        }
+      },
+    };
+  }
+
+  return view as unknown as ReactStorefrontRegistries;
 }
 
 /**
@@ -68,6 +94,8 @@ export function addBuiltInRegistration(
  */
 export function getRegistries(): ReactStorefrontRegistries {
   if (null === registries) {
+    registerStorefrontIcons();
+
     const created = createRegistries<RegisteredComponent>();
 
     for (const register of builtIns) {

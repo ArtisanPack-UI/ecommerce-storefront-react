@@ -13,6 +13,7 @@ import { applyFilters } from '@artisanpack-ui/hooks-js';
 import { HOOKS } from '@artisanpack-ui/ecommerce-storefront-core';
 import { useMemo, type ComponentType, type ReactElement, type ReactNode } from 'react';
 
+import { registerBuiltIns } from './builtIns';
 import { getRegistries } from './registries';
 
 /**
@@ -61,6 +62,7 @@ export function withStorefrontPage<TProps extends object>(
   Page: StorefrontPageComponent<TProps>,
 ): StorefrontPageComponent<TProps> {
   function StorefrontPage(props: TProps): ReactElement {
+    registerBuiltIns();
     getRegistries();
 
     const filtered = useMemo(() => filterPageProps(props, pageName), [props]);
