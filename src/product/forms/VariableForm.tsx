@@ -19,7 +19,7 @@ import type {
 import { __ } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Icon, Select } from '@artisanpack-ui/react';
 import { router } from '@inertiajs/react';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 
 import { Swatches } from '../../components/Swatches';
 import { cx } from '../../internal/classes';
@@ -30,17 +30,14 @@ import { PURCHASE_ERROR_BAG, requestJson, useErrorBag, useStorefrontPost } from 
 /**
  * The page props a variant change reloads.
  *
+ * Not the form itself: the redraw already holds it, and the page presents
+ * the form from the URL's `?variant=` alone, so a choice that leaves no
+ * full variant would come back as an empty selection and lose the choice
+ * and its notice.
+ *
  * @since 1.0.0
  */
-export const VARIANT_RELOAD = [
-  'variantId',
-  'product',
-  'gallery',
-  'price',
-  'stock',
-  'form',
-  'soldOut',
-];
+export const VARIANT_RELOAD = ['variantId', 'product', 'gallery', 'price', 'stock', 'soldOut'];
 
 /**
  * A variation choice as a swatch: a hex `swatch` is the color, anything
@@ -85,15 +82,20 @@ export function VariableForm(props: StorefrontVariableFormProps): ReactElement {
   const { post, processing } = useStorefrontPost(PURCHASE_ERROR_BAG);
   const variantError = errors.variant;
 
-  // New props from the page (a reload after a variant change or an add)
-  // replace a redraw.
+  // The selection the latest choice asked for, and that request: a second
+  // choice before the first redraw answers builds on the first, and only
+  // the latest answer is drawn.
+  const pendingSelection = useRef<Record<string, number> | null>(null);
+  const pendingRequest = useRef<AbortController | null>(null);
+
+  // New props from the page (a reload after an add) replace a redraw.
   if (source !== props) {
     setSource(props);
     setForm(props);
   }
 
   const choose = async (groupId: number, value: string): Promise<void> => {
-    const selected: Record<string, number> = { ...form.selected };
+    const selected: Record<string, number> = { ...(pendingSelection.current ?? form.selected) };
 
     if ('' === value) {
       delete selected[String(groupId)];
@@ -101,10 +103,25 @@ export function VariableForm(props: StorefrontVariableFormProps): ReactElement {
       selected[String(groupId)] = Number(value);
     }
 
-    const redraw = await requestJson<StorefrontPurchaseFormRedraw>(form.optionsUrl, {
-      selected,
-      changed: groupId,
-    });
+    pendingSelection.current = selected;
+    pendingRequest.current?.abort();
+
+    const controller = new AbortController();
+
+    pendingRequest.current = controller;
+
+    const redraw = await requestJson<StorefrontPurchaseFormRedraw>(
+      form.optionsUrl,
+      { selected, changed: groupId },
+      controller.signal,
+    );
+
+    if (pendingRequest.current !== controller) {
+      return;
+    }
+
+    pendingRequest.current = null;
+    pendingSelection.current = null;
 
     if (null === redraw) {
       return;

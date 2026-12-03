@@ -41,7 +41,14 @@ export { STOREFRONT_ICONS, registerStorefrontIcons } from './icons';
 // Layout
 export { StorefrontLayout, checkoutLayout, storefrontLayout } from './layout/StorefrontLayout';
 export type { StorefrontChrome, StorefrontLayoutProps } from './layout/StorefrontLayout';
-export { AccountAction, CurrencyAction, registerHeaderActions } from './layout/headerActions';
+export {
+  AccountAction,
+  CurrencyAction,
+  registerHeaderActionBuiltIns,
+  registerHeaderActions,
+} from './layout/headerActions';
+export { registerBuiltIns } from './builtIns';
+export { registerCartBuiltIns } from './cart/builtIns';
 export type { HeaderActionProps } from './layout/headerActions';
 
 // Cart drawer state and the pieces #5 completes
@@ -128,6 +135,7 @@ export type { PurchaseFormContextValue } from './product/PurchaseFormContext';
 export {
   PURCHASE_ERROR_BAG,
   PURCHASE_RELOAD,
+  PURCHASE_SUCCESS_RELOAD,
   REVIEW_ERROR_BAG,
   linePrice,
   requestJson,

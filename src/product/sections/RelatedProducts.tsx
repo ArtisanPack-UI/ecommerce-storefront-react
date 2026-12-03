@@ -20,6 +20,7 @@ import { Button, Card, Skeleton as Bone } from '@artisanpack-ui/react';
 import { Deferred, router, usePage } from '@inertiajs/react';
 import { useRef, useState, type ReactElement } from 'react';
 
+import { cartWriteOnly } from '../../cart/cartRoutes';
 import { ProductCard } from '../../components/ProductCard';
 import { useStorefront } from '../../useStorefront';
 
@@ -141,7 +142,9 @@ export function RelatedProductsRow({
   addToCartUrl,
 }: RelatedProductsRowProps): ReactElement {
   const { routes } = useStorefront();
-  const product = usePage().props.product as { id?: number } | null | undefined;
+  const page = usePage();
+  const component = page.component;
+  const product = page.props.product as { id?: number } | null | undefined;
   const list = useRef<HTMLUListElement>(null);
   const [pending, setPending] = useState<number | null>(null);
   const headingId = `ec-related-${related.type}-${product?.id ?? 'cart'}`;
@@ -179,7 +182,8 @@ export function RelatedProductsRow({
       { product_id: card.id, quantity: 1 },
       {
         errorBag: 'quickAdd',
-        only: ['ecommerceStorefront', 'ecommerceStorefrontCart'],
+        // On the cart page the cross-sell's add reloads the cart page's props too.
+        only: cartWriteOnly(component),
         preserveScroll: true,
         preserveState: true,
         onStart: () => setPending(card.id),

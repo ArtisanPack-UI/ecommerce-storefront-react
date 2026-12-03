@@ -10,6 +10,8 @@
  * @since 1.0.0
  */
 
+import { isSameOrigin } from '../internal/sameOrigin';
+
 /**
  * The props a drawer change reloads: the header count, the toasts and the
  * drawer's own contents.
@@ -17,6 +19,34 @@
  * @since 1.0.0
  */
 export const CART_DRAWER_ONLY = ['ecommerceStorefront', 'ecommerceStorefrontCart'];
+
+/**
+ * The cart page's name.
+ *
+ * @since 1.0.0
+ */
+export const CART_PAGE = 'EcommerceStorefront/Cart/Index';
+
+/**
+ * The cart page's own props a cart write changes (CartPagePresenter): a
+ * write from the drawer or a cross-sell on the cart page reloads them too,
+ * or the page would keep showing the cart as it was.
+ *
+ * @since 1.0.0
+ */
+export const CART_PAGE_RELOAD = ['cart', 'estimate', 'feedback', 'sections', 'relatedProducts'];
+
+/**
+ * The props a cart write from the drawer or a cross-sell reloads on a page.
+ *
+ * @since 1.0.0
+ *
+ * @param component - The current page's name.
+ * @returns {@link CART_DRAWER_ONLY}, plus {@link CART_PAGE_RELOAD} on the cart page.
+ */
+export function cartWriteOnly(component: string): string[] {
+  return CART_PAGE === component ? [...CART_DRAWER_ONLY, ...CART_PAGE_RELOAD] : CART_DRAWER_ONLY;
+}
 
 /**
  * A cart write route's URL, root-relative so it stays on this site.
@@ -95,7 +125,8 @@ export async function postJson<TBody>(
         Accept: 'application/json',
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        ...csrfHeaders(),
+        // The token only goes to this site.
+        ...(isSameOrigin(url) ? csrfHeaders() : {}),
       },
       body: JSON.stringify(data),
     });

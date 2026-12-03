@@ -11,6 +11,7 @@ import { formatMoney, type StorefrontMoney } from '@artisanpack-ui/ecommerce-sto
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 
+import { isSameOrigin } from '../internal/sameOrigin';
 import { showResponseToasts } from '../toasts';
 
 /**
@@ -36,16 +37,28 @@ export const REVIEW_ERROR_BAG = 'review';
  * header count, toasts and `cart.open`), the cart drawer, and the page's
  * own props the write can change.
  *
+ * Not the purchase form (`form`): a write that fails validation redirects
+ * back with these props, and a freshly presented form would replace what
+ * the shopper chose and typed. {@link PURCHASE_SUCCESS_RELOAD} reloads it
+ * after a write that worked.
+ *
  * @since 1.0.0
  */
 export const PURCHASE_RELOAD = [
   'ecommerceStorefront',
   'ecommerceStorefrontCart',
   'feedback',
-  'form',
   'stock',
   'soldOut',
 ];
+
+/**
+ * The props reloaded after a product page write that worked: the purchase
+ * form, presented again for the stock and cart the add left.
+ *
+ * @since 1.0.0
+ */
+export const PURCHASE_SUCCESS_RELOAD = ['form'];
 
 /**
  * The errors in one error bag of the page's `errors` prop.
@@ -103,7 +116,9 @@ export async function requestJson<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  if (null !== token) {
+  // The token only goes to this site, never to a URL a prop or a satellite
+  // pointed elsewhere.
+  if (null !== token && isSameOrigin(url)) {
     headers['X-CSRF-TOKEN'] = token;
   }
 
@@ -184,7 +199,15 @@ export function useStorefrontPost(bag: string): {
         preserveState: true,
         onStart: () => setProcessing(true),
         onFinish: () => setProcessing(false),
-        onSuccess: () => onSuccess?.(),
+        onSuccess: () => {
+          // A write that worked presents the purchase form again (see
+          // PURCHASE_RELOAD); a failed one keeps the shopper's input.
+          if (only === PURCHASE_RELOAD) {
+            router.reload({ only: PURCHASE_SUCCESS_RELOAD });
+          }
+
+          onSuccess?.();
+        },
       });
     },
     [bag],

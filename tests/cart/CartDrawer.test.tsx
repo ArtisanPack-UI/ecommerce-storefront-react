@@ -187,6 +187,23 @@ describe('CartDrawer', () => {
     );
   });
 
+  it('reloads the cart page too when a change is made on it', async () => {
+    const remove = vi.spyOn(router, 'delete');
+    renderDrawer({
+      ...withCart(3, { ecommerceStorefrontCart: cartDrawer() }),
+      component: 'EcommerceStorefront/Cart/Index',
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Enamel mug' }));
+
+    expect(remove).toHaveBeenCalledWith(
+      '/shop/cart/lines/2',
+      expect.objectContaining({
+        only: [...ONLY, 'cart', 'estimate', 'feedback', 'sections', 'relatedProducts'],
+      }),
+    );
+  });
+
   it('removes a line, then offers "Undo" and announces the change', async () => {
     const remove = vi.spyOn(router, 'delete');
     const post = vi.spyOn(router, 'post');

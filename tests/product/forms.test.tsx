@@ -19,6 +19,8 @@ import {
   DigitalForm,
   GroupedForm,
   PURCHASE_RELOAD,
+  PURCHASE_SUCCESS_RELOAD,
+  VARIANT_RELOAD,
   PurchaseFormContext,
   SimpleForm,
   VariableForm,
@@ -88,6 +90,26 @@ describe('SimpleForm and the add-to-cart row', () => {
     expect(PURCHASE_RELOAD).toEqual(
       expect.arrayContaining(['ecommerceStorefront', 'ecommerceStorefrontCart']),
     );
+  });
+
+  // A failed add redirects back with the reloaded props: a freshly presented
+  // form would replace what the shopper chose, so the form reloads only
+  // after an add that worked.
+  it('reloads the form only after an add that worked', async () => {
+    const post = vi.spyOn(router, 'post');
+    const reload = vi.spyOn(router, 'reload');
+    renderForm(<SimpleForm {...simpleForm()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Add to cart/ }));
+
+    expect(PURCHASE_RELOAD).not.toContain('form');
+    expect(reload).not.toHaveBeenCalled();
+
+    const options = post.mock.calls[0]![2] as { onSuccess: () => void };
+
+    act(() => options.onSuccess());
+
+    expect(reload).toHaveBeenCalledWith({ only: PURCHASE_SUCCESS_RELOAD });
   });
 
   it('disables the button and says why when it cannot add', () => {
@@ -232,6 +254,69 @@ describe('VariableForm', () => {
       { variant: 101 },
       expect.objectContaining({ preserveState: true, replace: true }),
     );
+  });
+
+  // The page presents the form from `?variant=` alone: reloading it after a
+  // choice that leaves no full variant would empty the selection.
+  it('keeps its redraw when a choice leaves no full variant', async () => {
+    const redrawn = variableForm({
+      selected: { '1': 12 },
+      variantId: null,
+      selectionNotice: 'Choose another size.',
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ component: 'variable', props: redrawn }))),
+    );
+    const get = vi.spyOn(router, 'get');
+
+    renderForm(<VariableForm {...variableForm()} />, {}, { variantId: 101 });
+    await userEvent.click(screen.getByRole('radio', { name: /Green/ }));
+
+    expect(await screen.findByText('Choose another size.')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(
+      PRODUCT_URL,
+      {},
+      expect.objectContaining({ only: VARIANT_RELOAD }),
+    );
+    expect(VARIANT_RELOAD).not.toContain('form');
+  });
+
+  it('builds a second quick choice on the first and draws only the latest answer', async () => {
+    const answers: Array<(response: Response) => void> = [];
+    const fetch = vi.fn(
+      (_url: string, _init?: RequestInit) =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const respond = (index: number, notice: string) =>
+      answers[index]!(
+        new Response(
+          JSON.stringify({
+            component: 'variable',
+            props: variableForm({ selectionNotice: notice }),
+          }),
+        ),
+      );
+
+    renderForm(<VariableForm {...variableForm()} />);
+    await userEvent.click(screen.getByRole('radio', { name: /Green/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Size/ }), '21');
+
+    expect(JSON.parse(String(fetch.mock.calls[1]![1]!.body)).selected).toEqual({
+      '1': 12,
+      '2': 21,
+    });
+    expect(fetch.mock.calls[0]![1]!.signal?.aborted).toBe(true);
+
+    respond(1, 'Latest answer');
+    expect(await screen.findByText('Latest answer')).toBeInTheDocument();
+
+    respond(0, 'Stale answer');
+    await act(async () => undefined);
+    expect(screen.queryByText('Stale answer')).toBeNull();
   });
 
   it('posts the selection and the variant', async () => {

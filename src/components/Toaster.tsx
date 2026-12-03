@@ -11,7 +11,7 @@
 
 import { TOASTER_PLACEMENTS, __ } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Toaster as ApuiToaster } from '@artisanpack-ui/react';
-import { useState, type ReactElement } from 'react';
+import { useSyncExternalStore, type ReactElement } from 'react';
 
 import { getStorefrontToaster, TOAST_DURATION } from '../toasts';
 
@@ -21,13 +21,22 @@ import { getStorefrontToaster, TOAST_DURATION } from '../toasts';
  * @returns `top-end` from 768px, else `bottom`.
  */
 function placement(): 'top-end' | 'bottom' {
-  if ('undefined' === typeof window || 'function' !== typeof window.matchMedia) {
+  if ('function' !== typeof window.matchMedia) {
     return TOASTER_PLACEMENTS.desktop;
   }
 
   return window.matchMedia(TOASTER_PLACEMENTS.desktopQuery).matches
     ? TOASTER_PLACEMENTS.desktop
     : TOASTER_PLACEMENTS.mobile;
+}
+
+/**
+ * A store subscription that never fires.
+ *
+ * @returns The unsubscribe function.
+ */
+function subscribeToNothing(): () => void {
+  return () => undefined;
 }
 
 /**
@@ -38,7 +47,14 @@ function placement(): 'top-end' | 'bottom' {
  * @returns The region.
  */
 export function Toaster(): ReactElement {
-  const [where] = useState(placement);
+  // The server can't know the viewport: it draws the desktop placement, and
+  // hydration starts from the same before the browser measures. Measured
+  // once, as the Livewire toaster does, so nothing to subscribe to.
+  const where = useSyncExternalStore(
+    subscribeToNothing,
+    placement,
+    () => TOASTER_PLACEMENTS.desktop,
+  );
 
   return (
     <ApuiToaster

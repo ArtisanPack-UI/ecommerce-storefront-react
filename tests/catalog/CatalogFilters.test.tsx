@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { StorefrontPriceFilterGroup } from '@artisanpack-ui/ecommerce-storefront-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { filterGroups } from '../../fixtures';
+import { filterGroups, sharedProps } from '../../fixtures';
 import { CatalogFilters, priceRangeFor } from '../../src';
 import { renderWithPage } from '../support/render';
 
@@ -119,6 +119,24 @@ describe('CatalogFilters', () => {
     );
 
     expect(screen.getByRole('switch', { name: 'Gift wrap' })).toBeDisabled();
+  });
+
+  // The locale comes from the shared props, not the document, so the server
+  // render and the browser's hydration draw the same symbol.
+  it('writes the currency symbol in the storefront locale', () => {
+    const price = filterGroups[1] as StorefrontPriceFilterGroup;
+
+    expect(priceRangeFor(price, 'fr_FR').symbol).toBe('$US');
+
+    document.documentElement.lang = 'en-CA';
+    const { container } = renderWithPage(
+      <CatalogFilters groups={[price]} state={{}} idPrefix="side" {...handlers()} />,
+      { props: { ecommerceStorefront: sharedProps({ locale: 'fr_FR' }) } },
+    );
+    document.documentElement.lang = '';
+
+    expect(container.textContent).toContain('$US');
+    expect(container.textContent).not.toContain('US$');
   });
 
   it('gives the price range the currency’s digits and symbol', () => {

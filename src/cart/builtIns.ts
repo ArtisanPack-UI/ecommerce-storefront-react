@@ -2,10 +2,9 @@
  * The cart's built-in section: the related-products row as the cart's
  * cross-sells (`cartSections` `related-products`).
  *
- * Registered by the cart itself rather than with the product page's
- * built-ins: pages load on demand, and a shopper may reach the cart before
- * any product page. The package is `sideEffects: false`, so {@link Cart}
- * calls {@link registerCartBuiltIns} at load.
+ * The page wrapper adds it before the first page renders (see
+ * src/builtIns.ts); {@link Cart} also calls {@link registerCartBuiltIns} at
+ * load, for a cart drawn outside a page (the Cart Contents block).
  *
  * @since 1.0.0
  */

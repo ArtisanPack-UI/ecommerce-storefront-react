@@ -65,6 +65,13 @@ export function PriceRange({
   const [bounds, setBounds] = useState<PriceRangeValue>({ from: range.from, to: range.to });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const root = useRef<HTMLFieldSetElement>(null);
+  // The debounced call reaches the latest callback, not the one from the
+  // render that scheduled it (which would see stale state in the parent).
+  const latestOnValueChange = useRef(onValueChange);
+
+  useEffect(() => {
+    latestOnValueChange.current = onValueChange;
+  });
   const [typed, setTyped] = useState<{ from: string | null; to: string | null }>({
     from: null,
     to: null,
@@ -105,7 +112,7 @@ export function PriceRange({
 
   const send = (next: PriceRangeValue): void => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onValueChange?.(next), debounce);
+    timer.current = setTimeout(() => latestOnValueChange.current?.(next), debounce);
   };
 
   const update = (next: PriceRangeValue): void => {

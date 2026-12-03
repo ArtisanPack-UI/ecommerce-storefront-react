@@ -16,7 +16,7 @@ import type { ReactElement } from 'react';
 
 import { CartHeaderButton } from '../cart/CartHeaderButton';
 import { CurrencySwitcher } from '../components/CurrencySwitcher';
-import type { ReactStorefrontRegistries } from '../registries';
+import { addBuiltInRegistration, type ReactStorefrontRegistries } from '../registries';
 import { useStorefront } from '../useStorefront';
 
 /**
@@ -69,8 +69,8 @@ export function CurrencyAction(): ReactElement {
 }
 
 /**
- * Registers the built-in header actions. The layout hands this to
- * `addBuiltInRegistration()` when it loads.
+ * Registers the built-in header actions, through
+ * {@link registerHeaderActionBuiltIns}.
  *
  * @since 1.0.0
  *
@@ -80,4 +80,20 @@ export function registerHeaderActions(registries: ReactStorefrontRegistries): vo
   registries.headerActions.register('currency', CurrencyAction, { position: 10 });
   registries.headerActions.register('account', AccountAction, { position: 20 });
   registries.headerActions.register('cart', CartHeaderButton, { position: 30 });
+}
+
+let headerActionsAdded = false;
+
+/**
+ * Adds the built-in header actions once.
+ *
+ * @since 1.0.0
+ */
+export function registerHeaderActionBuiltIns(): void {
+  if (headerActionsAdded) {
+    return;
+  }
+
+  headerActionsAdded = true;
+  addBuiltInRegistration(registerHeaderActions);
 }

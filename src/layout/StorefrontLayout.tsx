@@ -26,20 +26,21 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CartDrawer } from '../cart/CartDrawer';
-import { CartDrawerProvider } from '../cart/cartDrawerState';
+import { CartDrawerProvider, useCartDrawer } from '../cart/cartDrawerState';
 import { MergePrompt } from '../cart/MergePrompt';
 import { CurrencySwitcher } from '../components/CurrencySwitcher';
 import { SearchBox } from '../components/SearchBox';
 import { Toaster } from '../components/Toaster';
 import { registerStorefrontIcons } from '../icons';
-import { addBuiltInRegistration, getRegistries } from '../registries';
+import { getRegistries } from '../registries';
 import { showStorefrontToast } from '../toasts';
 import { useStorefront } from '../useStorefront';
-import { registerHeaderActions } from './headerActions';
+import { registerHeaderActionBuiltIns } from './headerActions';
+import { takeFreshSharedProps } from './sharedPropsArrival';
 
 // Called, not a bare side-effect import: the package is `sideEffects: false`,
 // so bundlers drop modules imported only for their side effects.
-addBuiltInRegistration(registerHeaderActions);
+registerHeaderActionBuiltIns();
 registerStorefrontIcons();
 
 /**
@@ -60,8 +61,32 @@ export interface StorefrontLayoutProps {
   chrome?: StorefrontChrome;
 }
 
-/** Toast lists already shown, so a re-render never shows them twice. */
-const shownToasts = new WeakSet<object>();
+/**
+ * Acts on each fresh `ecommerceStorefront` prop once: shows its queued
+ * toasts and, after an add to cart that asks for it (`cart.open`, sent
+ * after every such add), opens the cart drawer. Props restored from history
+ * do neither (see sharedPropsArrival.ts).
+ */
+function SharedPropsEffects(): null {
+  const shared = useStorefront();
+  const { setOpen } = useCartDrawer();
+
+  useEffect(() => {
+    if (!takeFreshSharedProps(shared)) {
+      return;
+    }
+
+    if (Array.isArray(shared.toasts)) {
+      shared.toasts.forEach((toast) => showStorefrontToast(toast));
+    }
+
+    if (true === shared.cart?.open) {
+      setOpen(true);
+    }
+  }, [shared, setOpen]);
+
+  return null;
+}
 
 /**
  * The store's mark and name, linking to the catalog.
@@ -333,19 +358,7 @@ export function StorefrontLayout({
   children,
   chrome = 'default',
 }: StorefrontLayoutProps): ReactElement {
-  const shared = useStorefront();
   const checkout = 'checkout' === chrome;
-
-  useEffect(() => {
-    const list = shared.toasts;
-
-    if (!Array.isArray(list) || shownToasts.has(list)) {
-      return;
-    }
-
-    shownToasts.add(list);
-    list.forEach((toast) => showStorefrontToast(toast));
-  }, [shared.toasts]);
 
   const skipLink = useRef<HTMLAnchorElement>(null);
 
@@ -370,7 +383,8 @@ export function StorefrontLayout({
   }, [checkout]);
 
   return (
-    <CartDrawerProvider openRequested={shared.cart.open}>
+    <CartDrawerProvider>
+      <SharedPropsEffects />
       <StorefrontHead />
       <a
         ref={skipLink}

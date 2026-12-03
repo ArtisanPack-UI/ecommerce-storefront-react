@@ -5,6 +5,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 import { registerStorefrontIcons } from '../src/icons';
+import { resetSharedPropsArrival } from '../src/layout/sharedPropsArrival';
 import { resetRegistries } from '../src/registries';
 
 registerStorefrontIcons();
@@ -38,6 +39,7 @@ beforeEach(() => {
   setTranslations({}, 'en');
   resetRegistries();
   resetStorefrontToaster();
+  resetSharedPropsArrival();
 });
 
 afterEach(() => {

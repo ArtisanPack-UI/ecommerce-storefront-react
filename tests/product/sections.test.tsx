@@ -224,6 +224,32 @@ describe('RelatedProducts', () => {
     );
   });
 
+  it('reloads the cart page with a cross-sell added from it', async () => {
+    const post = vi.spyOn(router, 'post');
+    renderWithPage(<RelatedProducts sectionKey="upsells" />, {
+      component: 'EcommerceStorefront/Cart/Index',
+      props: { relatedProducts },
+    });
+
+    await userEvent.click(screen.getAllByRole('button', { name: /Add to cart/ })[0]!);
+
+    expect(post).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.anything(),
+      expect.objectContaining({
+        only: [
+          'ecommerceStorefront',
+          'ecommerceStorefrontCart',
+          'cart',
+          'estimate',
+          'feedback',
+          'sections',
+          'relatedProducts',
+        ],
+      }),
+    );
+  });
+
   it('draws nothing for a section without suggestions', () => {
     const { container } = renderWithPage(<RelatedProducts sectionKey="none" />, {
       props: { relatedProducts },

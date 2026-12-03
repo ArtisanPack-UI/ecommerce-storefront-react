@@ -14,6 +14,8 @@ import { HOOKS, type StorefrontToast } from '@artisanpack-ui/ecommerce-storefron
 import { createToaster } from '@artisanpack-ui/react';
 import { router } from '@inertiajs/react';
 
+import { hasUnsafeCharacters, isSameOrigin } from './internal/sameOrigin';
+
 /**
  * The design-system toaster the storefront shows its toasts on.
  *
@@ -44,23 +46,33 @@ const HTTP = /^https?:\/\//i;
 
 /**
  * Runs a toast's action: a `post` action sends an Inertia POST visit to a
- * root-relative URL; any other opens the URL.
+ * root-relative URL on this site; any other opens an http(s) or
+ * root-relative URL.
+ *
+ * A URL with a backslash or a control character is refused: browsers read
+ * `/\evil.test` as `//evil.test`, another site.
  *
  * @since 1.0.0
  *
  * @param action - The toast's action.
  */
 export function runToastAction(action: NonNullable<StorefrontToast['action']>): void {
+  const url = action.url;
+
+  if (hasUnsafeCharacters(url)) {
+    return;
+  }
+
   if ('post' === action.method) {
-    if (ROOT_RELATIVE.test(action.url)) {
-      router.post(action.url, {}, { preserveScroll: true });
+    if (ROOT_RELATIVE.test(url) && isSameOrigin(url)) {
+      router.post(url, {}, { preserveScroll: true });
     }
 
     return;
   }
 
-  if (ROOT_RELATIVE.test(action.url) || HTTP.test(action.url)) {
-    window.location.assign(action.url);
+  if ((ROOT_RELATIVE.test(url) && isSameOrigin(url)) || HTTP.test(url)) {
+    window.location.assign(url);
   }
 }
 

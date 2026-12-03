@@ -143,6 +143,25 @@ describe('CatalogListing', () => {
     );
   });
 
+  // The price range waits 400ms before it reports; a filter chosen in that
+  // time must be in the visit it makes.
+  it('keeps a filter chosen while a price change was waiting', () => {
+    vi.useFakeTimers();
+    const get = vi.spyOn(router, 'get');
+    const { container } = renderWithPage(<CatalogListing listing={catalogListing()} />);
+    const sidebar = container.querySelector<HTMLElement>('[data-filters-sidebar]')!;
+    const lowest = within(sidebar).getByRole('spinbutton', { name: 'Lowest price' });
+
+    fireEvent.change(lowest, { target: { value: '20' } });
+    fireEvent.blur(lowest);
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.click(within(sidebar).getByRole('checkbox', { name: /Blue/ }));
+    act(() => vi.advanceTimersByTime(400));
+
+    expect(get).toHaveBeenLastCalledWith(expect.stringContaining('blue'), {}, visitOptions);
+    expect(get).toHaveBeenLastCalledWith(expect.stringContaining('price_min=20'), {}, visitOptions);
+  });
+
   it('draws the chips and removes one through its URL', async () => {
     const get = vi.spyOn(router, 'get');
     renderWithPage(<CatalogListing listing={filteredListing()} />);

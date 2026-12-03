@@ -27,13 +27,13 @@ import {
   type StorefrontCartLine,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Badge, Button, Drawer, Icon, Progress } from '@artisanpack-ui/react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { EmptyState } from '../components/EmptyState';
 import { Money } from '../components/Money';
 import { usePageErrors, useStorefront, useStorefrontCart } from '../useStorefront';
-import { CART_DRAWER_ONLY, cartActionUrl } from './cartRoutes';
+import { CART_DRAWER_ONLY, cartActionUrl, cartWriteOnly } from './cartRoutes';
 import { useCartDrawer, useRegisterCartDrawer } from './cartDrawerState';
 import { LineControls } from './LineControls';
 import { useFocusAfterChange } from './useFocusAfterChange';
@@ -63,6 +63,7 @@ interface DrawerLineProps {
  * @returns The line.
  */
 function DrawerLine({ line, cartUrl, error, removing, onRemove }: DrawerLineProps): ReactElement {
+  const writeOnly = cartWriteOnly(usePage().component);
   const remove = (
     <Button
       variant="link"
@@ -142,7 +143,7 @@ function DrawerLine({ line, cartUrl, error, removing, onRemove }: DrawerLineProp
               router.patch(
                 cartActionUrl(cartUrl, `lines/${line.id}`),
                 { quantity },
-                { only: CART_DRAWER_ONLY, preserveScroll: true, preserveState: true },
+                { only: writeOnly, preserveScroll: true, preserveState: true },
               );
             }}
           >
@@ -220,6 +221,8 @@ export function CartDrawer(): ReactElement {
   const cartUrl = cart?.urls.cart ?? shared.cart.url;
   const catalogUrl = cart?.urls.catalog ?? shared.routes.storefront.base;
   const feedback = cart?.feedback ?? null;
+  // On the cart page a drawer change reloads the page's cart too.
+  const writeOnly = cartWriteOnly(usePage().component);
 
   useFocusAfterChange(panel, feedback, `#${CART_DRAWER_CONTENT_ID}`);
 
@@ -277,7 +280,7 @@ export function CartDrawer(): ReactElement {
 
     setRemoving(line.id);
     router.delete(cartActionUrl(cartUrl, `lines/${line.id}`), {
-      only: CART_DRAWER_ONLY,
+      only: writeOnly,
       preserveScroll: true,
       preserveState: true,
       onFinish: () => setRemoving(null),
@@ -294,7 +297,7 @@ export function CartDrawer(): ReactElement {
       cartActionUrl(cartUrl, 'undo'),
       {},
       {
-        only: CART_DRAWER_ONLY,
+        only: writeOnly,
         preserveScroll: true,
         preserveState: true,
         onFinish: () => setUndoing(false),

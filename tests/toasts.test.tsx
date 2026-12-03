@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
 
 import { router } from '../.storybook/inertia';
 import { toasts } from '../fixtures';
@@ -43,8 +44,15 @@ describe('toasts', () => {
     const post = vi.spyOn(router, 'post');
 
     runToastAction({ label: 'Go', url: 'https://evil.test/x', method: 'post' });
+    // Browsers read `/\evil.test` as `//evil.test`.
+    runToastAction({ label: 'Go', url: '/\\evil.test/x', method: 'post' });
+    runToastAction({ label: 'Go', url: '/\t/evil.test/x', method: 'post' });
 
     expect(post).not.toHaveBeenCalled();
+
+    runToastAction({ label: 'Undo', url: '/shop/cart/undo', method: 'post' });
+
+    expect(post).toHaveBeenCalledWith('/shop/cart/undo', {}, { preserveScroll: true });
   });
 
   it('opens a link action', () => {
@@ -53,6 +61,7 @@ describe('toasts', () => {
 
     runToastAction({ label: 'View', url: '/wishlist' });
     runToastAction({ label: 'Bad', url: 'javascript:alert(1)' });
+    runToastAction({ label: 'Bad', url: '/\\evil.test/x' });
 
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith('/wishlist');
@@ -66,5 +75,17 @@ describe('toasts', () => {
     showResponseToasts(null);
 
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  // The server can't measure the viewport: the first render must match what
+  // it drew, and the phone placement comes after mount.
+  it('places the toaster for the viewport only after mount', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia');
+
+    renderToString(<Toaster />);
+    expect(matchMedia).not.toHaveBeenCalled();
+
+    render(<Toaster />);
+    expect(matchMedia).toHaveBeenCalled();
   });
 });

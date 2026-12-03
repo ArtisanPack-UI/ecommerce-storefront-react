@@ -20,7 +20,7 @@ import {
   type StorefrontSwatchOption,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Icon, RadioGroup } from '@artisanpack-ui/react';
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { ChoiceCards } from '../../components/ChoiceCards';
 import { Field } from '../../components/Field';
@@ -147,6 +147,14 @@ export function OptionsForm(props: StorefrontOptionsFormProps): ReactElement {
   const errors = useErrorBag(PURCHASE_ERROR_BAG);
   const { post, processing } = useStorefrontPost(PURCHASE_ERROR_BAG);
   const pending = useRef<AbortController | null>(null);
+  // The latest values, and the fields edited while a redraw was on its way:
+  // its answer must not put back what the shopper typed meanwhile.
+  const latestValues = useRef(values);
+  const editedDuringRedraw = useRef(new Set<string>());
+
+  useEffect(() => {
+    latestValues.current = values;
+  }, [values]);
 
   // New props from the page replace a redraw and the values typed so far.
   if (source !== props) {
@@ -165,6 +173,7 @@ export function OptionsForm(props: StorefrontOptionsFormProps): ReactElement {
     const controller = new AbortController();
 
     pending.current = controller;
+    editedDuringRedraw.current = new Set();
     setRefreshing(true);
 
     const answer = await requestJson<StorefrontPurchaseFormRedraw>(
@@ -182,14 +191,28 @@ export function OptionsForm(props: StorefrontOptionsFormProps): ReactElement {
     if (null !== answer) {
       const redrawn = answer.props as StorefrontOptionsFormProps;
 
+      let merged = nested(redrawn.values);
+
+      for (const name of editedDuringRedraw.current) {
+        merged = withOptionValue(merged, name, optionValue(latestValues.current, name));
+      }
+
       setForm(redrawn);
-      setValues(nested(redrawn.values));
+      setValues(merged);
     }
+
+    pending.current = null;
+    editedDuringRedraw.current = new Set();
   };
 
   const change = (name: string, value: unknown, refresh = true): Record<string, unknown> => {
-    const next = withOptionValue(values, name, value);
+    const next = withOptionValue(latestValues.current, name, value);
 
+    if (null !== pending.current) {
+      editedDuringRedraw.current.add(name);
+    }
+
+    latestValues.current = next;
     setValues(next);
 
     if (refresh) {

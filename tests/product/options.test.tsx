@@ -68,6 +68,35 @@ describe('OptionsForm', () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body)).options.wrap).toBe('paper');
   });
 
+  it('keeps text typed while a redraw was on its way', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const fetch = vi.fn(
+      (_url: string, _init?: RequestInit) =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const { container } = renderOptions();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Gift wrap/ }), 'paper');
+    await userEvent.type(screen.getByRole('textbox', { name: /Engraving/ }), 'For Sam');
+
+    answer(
+      new Response(
+        JSON.stringify({
+          component: 'options',
+          props: optionsForm({ quotedPrice: '$51.00', values: { engraving: '', wrap: 'paper' } }),
+        }),
+      ),
+    );
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-quoted-price-value]')).toHaveTextContent('$51.00'),
+    );
+    expect(screen.getByRole('textbox', { name: /Engraving/ })).toHaveValue('For Sam');
+  });
+
   it('does not redraw a form that is not reactive', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

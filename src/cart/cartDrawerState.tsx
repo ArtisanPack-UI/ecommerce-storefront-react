@@ -57,14 +57,18 @@ const CartDrawerContext = createContext<CartDrawerState>({
  *
  * @since 1.0.0
  *
- * @param props - `openRequested` opens the drawer when it turns true (the shared `cart.open`).
+ * The layout opens the drawer itself for each fresh `cart.open`;
+ * `openRequested` is for a drawer drawn on its own (stories, tests, blocks):
+ * it starts the drawer open, and opens it again whenever it turns true.
+ *
+ * @param props - `openRequested` and the children.
  * @returns The provider.
  */
 export function CartDrawerProvider({
-  openRequested,
+  openRequested = false,
   children,
 }: {
-  openRequested: boolean;
+  openRequested?: boolean;
   children: ReactNode;
 }): ReactElement {
   const [open, setOpen] = useState(openRequested);
@@ -72,7 +76,7 @@ export function CartDrawerProvider({
   const [available, setAvailable] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
 
-  // The shared `cart.open` turns true right after an add that opens the drawer.
+  // `openRequested` turned true.
   if (requested !== openRequested) {
     setRequested(openRequested);
 

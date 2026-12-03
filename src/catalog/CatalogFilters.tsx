@@ -32,6 +32,7 @@ import { Toggle } from '@artisanpack-ui/react';
 import type { ReactElement } from 'react';
 
 import { PriceRange, type PriceRangeValue } from '../components/PriceRange';
+import { useStorefront } from '../useStorefront';
 import { Swatches } from '../components/Swatches';
 import { choiceValue, optionValues, toggleValue } from './listingState';
 
@@ -67,17 +68,21 @@ function idFragment(key: string): string {
 }
 
 /**
- * The currency's symbol in the page's language.
+ * The currency's symbol in the storefront's language.
+ *
+ * The locale comes from the shared props, not the document, so the server
+ * render and the browser's hydration draw the same symbol.
  *
  * @param currency - ISO 4217 code.
+ * @param locale - The storefront locale (`pt_BR`), or undefined for the default.
  * @returns The symbol.
  */
-function currencySymbol(currency: string): string {
+function currencySymbol(currency: string, locale?: string): string {
   try {
-    const lang = 'undefined' !== typeof document ? document.documentElement.lang : '';
+    const lang = undefined === locale || '' === locale ? undefined : locale.replace('_', '-');
 
     return (
-      new Intl.NumberFormat(lang || undefined, { style: 'currency', currency })
+      new Intl.NumberFormat(lang, { style: 'currency', currency })
         .formatToParts(0)
         .find((part) => 'currency' === part.type)?.value ?? currency
     );
@@ -92,9 +97,13 @@ function currencySymbol(currency: string): string {
  * @since 1.0.0
  *
  * @param group - The price group.
+ * @param locale - The storefront locale, for the currency symbol.
  * @returns The range.
  */
-export function priceRangeFor(group: StorefrontPriceFilterGroup): StorefrontPriceRange {
+export function priceRangeFor(
+  group: StorefrontPriceFilterGroup,
+  locale?: string,
+): StorefrontPriceRange {
   let decimals = 2;
 
   try {
@@ -112,7 +121,7 @@ export function priceRangeFor(group: StorefrontPriceFilterGroup): StorefrontPric
     currency: group.currency,
     decimals,
     divisor: 10 ** decimals,
-    symbol: currencySymbol(group.currency),
+    symbol: currencySymbol(group.currency, locale),
   };
 }
 
@@ -235,6 +244,7 @@ export function CatalogFilters({
   onToggle,
   onPrice,
 }: CatalogFiltersProps): ReactElement {
+  const { locale } = useStorefront();
   const control = (group: StorefrontFilterGroup, groupId: string): ReactElement => {
     switch (group.type) {
       case 'category':
@@ -252,11 +262,14 @@ export function CatalogFilters({
       case 'price':
         return (
           <PriceRange
-            range={priceRangeFor({
-              ...group,
-              from: state.price_min ?? null,
-              to: state.price_max ?? null,
-            })}
+            range={priceRangeFor(
+              {
+                ...group,
+                from: state.price_min ?? null,
+                to: state.price_max ?? null,
+              },
+              locale,
+            )}
             label={group.label}
             idPrefix={groupId}
             onValueChange={(value) => onPrice(group, value)}

@@ -1,12 +1,12 @@
 /**
  * Registers the product page's built-in client components: the core
- * purchase forms (`productForms`), the built-in sections and sold-out
- * notice (`productSections`), and the related-products row as the cart's
- * cross-sells (`cartSections`).
+ * purchase forms (`productForms`) and the built-in sections and sold-out
+ * notice (`productSections`). The cart's cross-sells are in cart/builtIns.ts.
  *
- * The package is `sideEffects: false`, so a bare import would be dropped:
- * the modules that draw these registries call {@link registerProductBuiltIns}
- * at load (the product page, {@link StorefrontSections}).
+ * The page wrapper adds them before the first page renders (see
+ * src/builtIns.ts); the modules that draw these registries also call
+ * {@link registerProductBuiltIns} at load (the product page,
+ * {@link StorefrontSections}), for use outside a page.
  *
  * @since 1.0.0
  */

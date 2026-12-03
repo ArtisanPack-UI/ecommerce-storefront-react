@@ -116,11 +116,20 @@ export function CatalogListing({
   const [drawerId, setDrawerId] = useState<string | undefined>(undefined);
   const quickAdd = useQuickAdd(listing.addToCartUrl);
 
+  // The latest draft, for changes that run later than the render they were
+  // made in (the price range's debounce): building on a stale draft would
+  // drop a choice made in between.
+  const latestDraft = useRef(draft);
+
   // A new listing from the server replaces the shopper's pending choices.
   if (!sameState(given, listing.state)) {
     setGiven(listing.state);
     setDraft(listing.state);
   }
+
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
 
   useEffect(
     () => () => {
@@ -182,6 +191,7 @@ export function CatalogListing({
   };
 
   const change = (next: StorefrontListingState): void => {
+    latestDraft.current = next;
     setDraft(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => visit(listingUrl(listing.urls.base, next)), debounce);
@@ -189,14 +199,16 @@ export function CatalogListing({
 
   const filters = {
     onChoice: (group: StorefrontFilterGroup, value: string) =>
-      change(withChoice(draft, group, value)),
+      change(withChoice(latestDraft.current, group, value)),
     onOption: (group: StorefrontFilterGroup, value: string, checked: boolean) =>
-      change(withOption(draft, group, value, checked)),
-    onToggle: (group: StorefrontFilterGroup, on: boolean) => change(withToggle(draft, group, on)),
+      change(withOption(latestDraft.current, group, value, checked)),
+    onToggle: (group: StorefrontFilterGroup, on: boolean) =>
+      change(withToggle(latestDraft.current, group, on)),
     // The price range already waits for the shopper to stop.
     onPrice: (_group: StorefrontFilterGroup, value: { from: number | null; to: number | null }) => {
-      const next = withPrice(draft, value.from, value.to, listing.currency);
+      const next = withPrice(latestDraft.current, value.from, value.to, listing.currency);
 
+      latestDraft.current = next;
       setDraft(next);
       visit(listingUrl(listing.urls.base, next));
     },
