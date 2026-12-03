@@ -78,32 +78,67 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+/**
+ * Server-renders a page, then hydrates it, collecting the mismatches.
+ *
+ * @param page - The page.
+ * @returns The server's markup, the recoverable errors and the hydration warnings.
+ */
+async function hydrate(
+  page: Page,
+): Promise<{ rendered: string; recoverable: unknown[]; warnings: unknown[][] }> {
+  document.body.innerHTML = await serverHtml(page);
+
+  const rendered = document.getElementById('app')?.innerHTML ?? '';
+  const recoverable: unknown[] = [];
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  await act(async () => {
+    await createInertiaApp({
+      resolve: (name: string) => resolveEcommerceStorefrontPage(name),
+      setup: ({ el, App, props }) => {
+        loadPageTranslations(page);
+        root = hydrateRoot(el as HTMLElement, <App {...props} />, {
+          onRecoverableError: (error) => recoverable.push(error),
+        });
+      },
+      progress: false,
+    });
+  });
+
+  return {
+    rendered,
+    recoverable,
+    warnings: consoleError.mock.calls.filter((call) =>
+      /hydrat|did not match/i.test(String(call[0])),
+    ),
+  };
+}
+
 describe('hydration', () => {
   it.each(stories)('hydrates %s without a mismatch', async (_story, page) => {
-    document.body.innerHTML = await serverHtml(page);
-
-    const rendered = document.getElementById('app')?.innerHTML ?? '';
-    const recoverable: unknown[] = [];
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    await act(async () => {
-      await createInertiaApp({
-        resolve: (name: string) => resolveEcommerceStorefrontPage(name),
-        setup: ({ el, App, props }) => {
-          loadPageTranslations(page);
-          root = hydrateRoot(el as HTMLElement, <App {...props} />, {
-            onRecoverableError: (error) => recoverable.push(error),
-          });
-        },
-        progress: false,
-      });
-    });
+    const { rendered, recoverable, warnings } = await hydrate(page);
 
     expect(rendered).toContain('ecommerce-storefront-content');
     expect(recoverable).toEqual([]);
-    expect(
-      consoleError.mock.calls.filter((call) => /hydrat|did not match/i.test(String(call[0]))),
-    ).toEqual([]);
+    expect(warnings).toEqual([]);
     expect(document.getElementById('ecommerce-storefront-content')).not.toBeNull();
+  });
+
+  it('hydrates for a shopper who saved the dark theme', async () => {
+    // The design system's ThemeToggle reads the saved theme in an effect,
+    // after hydration, so the server's markup (light) still matches.
+    window.localStorage.setItem('apui-theme', 'dark');
+
+    try {
+      const { recoverable, warnings } = await hydrate(stories[0]![1]);
+
+      expect(recoverable).toEqual([]);
+      expect(warnings).toEqual([]);
+      // The toggle took the saved theme once hydrated.
+      expect(document.querySelector('[aria-label="Switch to light theme"]')).not.toBeNull();
+    } finally {
+      window.localStorage.removeItem('apui-theme');
+    }
   });
 });
