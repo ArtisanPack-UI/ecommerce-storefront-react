@@ -47,14 +47,14 @@ export function CheckoutStepSummary({ step }: CheckoutStepSummaryProps): ReactEl
           {address.ships && null !== forms ? (
             <div>
               <p className="ec-step-summary__label">{__('Ship to')}</p>
-              <Address lines={addressLines(forms.shipping)} />
+              <Address lines={addressLines(forms.shipping, address.shippingForm)} />
             </div>
           ) : null}
 
           <div>
             <p className="ec-step-summary__label">{__('Bill to')}</p>
             {null !== forms && (!address.ships || !forms.billingSameAsShipping) ? (
-              <Address lines={addressLines(forms.billing)} />
+              <Address lines={addressLines(forms.billing, address.billingForm)} />
             ) : (
               <p className="ec-step-summary__text">{__('Same as shipping')}</p>
             )}
