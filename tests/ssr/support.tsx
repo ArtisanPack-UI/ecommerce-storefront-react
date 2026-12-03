@@ -6,9 +6,40 @@
 import { loadPageTranslations } from '@artisanpack-ui/ecommerce-storefront-core';
 import { createInertiaApp } from '@inertiajs/react';
 import type { Page } from '@inertiajs/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 
 import { resolveEcommerceStorefrontPage } from '../../src';
+
+/**
+ * The installed `@inertiajs/react` major. CI runs the suite on Inertia 3
+ * (React 19) and Inertia 2 (React 18), whose server output differs.
+ */
+export const INERTIA_MAJOR = Number.parseInt(
+  (
+    JSON.parse(
+      readFileSync(join(process.cwd(), 'node_modules/@inertiajs/react/package.json'), 'utf8'),
+    ) as { version: string }
+  ).version,
+  10,
+);
+
+/**
+ * An expected head element, written with Inertia 3's `data-inertia` key,
+ * in the installed Inertia's form: Inertia 2 keys head elements with a
+ * bare `inertia` attribute instead (`<title inertia>`, `inertia="robots"`).
+ * Both are what the root view prints, so the head manager replaces either.
+ */
+export function headElement(element: string): string {
+  if (INERTIA_MAJOR >= 3) {
+    return element;
+  }
+
+  return element.replace(/ data-inertia="([^"]*)"/g, (_match, key: string) =>
+    '' === key ? ' inertia' : ` inertia="${key}"`,
+  );
+}
 
 /** What the SSR server sends back for a page. */
 export interface ServerRender {
