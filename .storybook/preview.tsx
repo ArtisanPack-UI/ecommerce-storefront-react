@@ -3,7 +3,10 @@ import '@artisanpack-ui/ecommerce-storefront-core/storefront.css';
 
 import type { Preview } from '@storybook/react-vite';
 
+import { registerStorefrontIcons } from '../src/icons';
 import { StoryPageContext } from './inertia';
+
+registerStorefrontIcons();
 
 // The design-system themes, applied as `data-theme` on <html> the way the
 // storefront's root view and ThemeScript do.

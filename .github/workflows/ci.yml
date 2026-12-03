@@ -57,6 +57,11 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+      # Every __() and trans_choice() key must be in the nine catalogs of the
+      # matching ecommerce-storefront-inertia release (scripts/i18n.mjs).
+      - name: Check translations
+        run: npm run i18n:check
+
   type-check:
     name: Type Check
     runs-on: ubuntu-latest

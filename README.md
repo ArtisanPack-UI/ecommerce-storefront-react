@@ -4,26 +4,30 @@ The React pages and components of the ArtisanPack UI ecommerce storefront on Ine
 
 This package is npm only. The server side (routes, controllers, the root view, the install command and the satellite descriptor) is the Composer package [`artisanpack-ui/ecommerce-storefront-inertia`](https://github.com/ArtisanPack-UI/ecommerce-storefront-inertia).
 
+## Documentation
+
+Read the docs at [docs.artisanpackui.dev/ecommerce-storefront-react](https://docs.artisanpackui.dev/ecommerce-storefront-react/home), or in the [`docs/`](https://github.com/ArtisanPack-UI/ecommerce-storefront-react/tree/main/docs) folder on GitHub.
+
 ## Installation
 
 ```bash
 php artisan ecommerce-storefront-inertia:install --stack=react
 npm install @artisanpack-ui/ecommerce-storefront-react @artisanpack-ui/ecommerce-storefront-core \
-  @artisanpack-ui/react @artisanpack-ui/react-laravel @artisanpack-ui/css \
+  @artisanpack-ui/react @artisanpack-ui/behavior @artisanpack-ui/css \
   @inertiajs/react react react-dom
+npm install --save-dev @vitejs/plugin-react
 ```
 
 | Peer | Version |
 | --- | --- |
 | `react`, `react-dom` | 18 or 19 |
-| `@inertiajs/react` | 2 or 3 |
-| `@artisanpack-ui/react`, `@artisanpack-ui/react-laravel` | ^2.1.0 |
-| `@artisanpack-ui/css` | ^1.0.0 |
+| `@inertiajs/react` | 2 or 3 (Inertia 3 needs React 19) |
+| `@artisanpack-ui/react` | ^2.1.0 |
+| `@artisanpack-ui/behavior`, `@artisanpack-ui/css` | ^1.0.0 |
 | `@artisanpack-ui/ecommerce-storefront-core` | The same major and minor version as this package |
+| `@stripe/stripe-js` | ^10.0.0, optional: only for Stripe's Payment Element |
 
-## Usage
-
-The install command prints the entry file. It hands every storefront page name to `resolveEcommerceStorefrontPage()`:
+Then create the entry, `resources/js/ecommerce-storefront.tsx`:
 
 ```tsx
 import '@artisanpack-ui/css';
@@ -43,21 +47,7 @@ createInertiaApp({
 });
 ```
 
-To serve your own pages from the same entry, send storefront names to the storefront's resolver and the rest to yours:
-
-```tsx
-import { isEcommerceStorefrontPage } from '@artisanpack-ui/ecommerce-storefront-core';
-
-createInertiaApp({
-  resolve: (name) =>
-    isEcommerceStorefrontPage(name) ? resolveEcommerceStorefrontPage(name) : resolveAppPage(name),
-  // ...
-});
-```
-
-`createEcommerceStorefrontResolver({ fallback })` builds a resolver that draws a storefront page name this package has no page for with your own component instead of rejecting.
-
-Satellites and hosts register components and filter props and toasts through `@artisanpack-ui/hooks-js` (`HOOKS.register`, `HOOKS.pageProps`, `HOOKS.toast` from `-core`). See [Client Hooks](https://github.com/ArtisanPack-UI/ecommerce-storefront-inertia/blob/main/docs/extending/client-hooks.md).
+See [Getting Started](https://docs.artisanpackui.dev/ecommerce-storefront-react/getting-started) for the Vite setup, [Entry and Resolver](https://docs.artisanpackui.dev/ecommerce-storefront-react/installation/entry-and-resolver) for serving your own pages beside the storefront's, and [Server-Side Rendering](https://docs.artisanpackui.dev/ecommerce-storefront-react/installation/server-side-rendering).
 
 ## Development
 

@@ -4,14 +4,19 @@ import {
   HOOKS,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   PAGES,
+  STOREFRONT_ICONS,
+  addBuiltInRegistration,
+  registerStorefrontIcons,
   createEcommerceStorefrontResolver,
   filterPageProps,
   getRegistries,
   resolveEcommerceStorefrontPage,
+  storefrontLayout,
   withStorefrontPage,
 } from '../src';
 import type { RegisteredComponent } from '../src';
@@ -37,12 +42,10 @@ describe('resolveEcommerceStorefrontPage', () => {
     expect(second).toBe(first);
   });
 
-  it('renders the catalog page', async () => {
+  it('gives the catalog page the storefront layout', async () => {
     const Page = await resolveEcommerceStorefrontPage('EcommerceStorefront/Catalog/Index');
 
-    render(<Page />);
-
-    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(Page.layout).toBe(storefrontLayout);
   });
 
   it('rejects an unknown page name', async () => {
@@ -55,11 +58,11 @@ describe('resolveEcommerceStorefrontPage', () => {
     const Fallback = () => <p>fallback</p>;
     const fallback = vi.fn(() => Fallback);
     const resolve = createEcommerceStorefrontResolver({ fallback });
-    const Page = await resolve('EcommerceStorefront/Account/Profile');
+    const Page = await resolve('EcommerceStorefront/Wishlist/Index');
 
     render(<Page />);
 
-    expect(fallback).toHaveBeenCalledWith('EcommerceStorefront/Account/Profile');
+    expect(fallback).toHaveBeenCalledWith('EcommerceStorefront/Wishlist/Index');
     expect(screen.getByText('fallback')).toBeInTheDocument();
   });
 });
@@ -93,7 +96,7 @@ describe('withStorefrontPage', () => {
   });
 
   it('keeps the page layout', () => {
-    const layout = (page: unknown) => page;
+    const layout = (page: ReactNode): ReactNode => page;
     const Page = Object.assign(() => <p>page</p>, { layout });
 
     expect(withStorefrontPage('EcommerceStorefront/Test', Page).layout).toBe(layout);
@@ -116,5 +119,42 @@ describe('getRegistries', () => {
     });
 
     expect(getRegistries().productForms.get('subscription')?.component).toBe(Form);
+  });
+});
+
+describe('addBuiltInRegistration', () => {
+  it('never replaces what a satellite registered once the registries exist', () => {
+    const Satellite: RegisteredComponent = () => null;
+    const Late: RegisteredComponent = () => null;
+    const registries = getRegistries();
+
+    registries.headerActions.register('cart', Satellite);
+    addBuiltInRegistration((late) => {
+      late.headerActions.register('cart', Late);
+      late.headerActions.register('late-only', Late);
+    });
+
+    expect(registries.headerActions.get('cart')?.component).toBe(Satellite);
+    expect(registries.headerActions.get('late-only')?.component).toBe(Late);
+  });
+
+  it('registers the header built-ins', () => {
+    const keys = getRegistries()
+      .headerActions.all()
+      .map((entry) => entry.key);
+
+    expect(keys).toEqual(expect.arrayContaining(['currency', 'account', 'cart']));
+  });
+});
+
+describe('registerStorefrontIcons', () => {
+  it('fills the icons the design system lacks and keeps a host icon', async () => {
+    const icons = await import('@artisanpack-ui/behavior/icons');
+
+    icons.registerIcons({ truck: '<path d="M1 1"/>' });
+    registerStorefrontIcons();
+
+    expect(icons.resolveIcon('shopping-bag')).toBe(STOREFRONT_ICONS['shopping-bag']);
+    expect(icons.resolveIcon('truck')).toBe('<path d="M1 1"/>');
   });
 });

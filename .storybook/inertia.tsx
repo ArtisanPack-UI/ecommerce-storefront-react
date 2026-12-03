@@ -1,8 +1,12 @@
 /**
- * A stand-in for `@inertiajs/react` in Storybook, where no Inertia app runs.
+ * A stand-in for `@inertiajs/react` where no Inertia app runs: Storybook
+ * (aliased in .storybook/main.ts) and the Vitest suite (aliased in
+ * vitest.config.ts).
  *
- * Links render as anchors, visits are logged instead of sent, and the page
- * comes from the story's `inertiaPage` parameter (see preview.tsx).
+ * Links render as anchors, visits are logged instead of sent (`router`'s
+ * methods are plain functions, so tests can spy on them), and the page comes
+ * from {@link StoryPageContext}: a story's `inertiaPage` parameter
+ * (preview.tsx) or `renderWithPage()` in tests.
  */
 import {
   createContext,
@@ -12,7 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 
-interface StoryPage {
+export interface StoryPage {
   component: string;
   props: Record<string, unknown>;
   url: string;
@@ -30,7 +34,9 @@ export function usePage(): StoryPage {
 
 function log(method: string) {
   return (...args: unknown[]): void => {
-    console.info(`[inertia] router.${method}`, ...args);
+    if ('test' !== (import.meta as { env?: { MODE?: string } }).env?.MODE) {
+      console.info(`[inertia] router.${method}`, ...args);
+    }
   };
 }
 
@@ -42,7 +48,10 @@ export const router = {
   patch: log('patch'),
   delete: log('delete'),
   reload: log('reload'),
-  on: () => () => undefined,
+  on:
+    (_event: string, _callback: (...args: unknown[]) => void): (() => void) =>
+    () =>
+      undefined,
 };
 
 type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
@@ -69,8 +78,13 @@ export function Link({
   return <a {...props} />;
 }
 
-export function Head(_props: { children?: ReactNode; title?: string }): null {
-  return null;
+/** Renders its children into a `data-inertia-head` holder so tests can read them. */
+export function Head({ children, title }: { children?: ReactNode; title?: string }): ReactElement {
+  return (
+    <div hidden data-inertia-head="" data-title={title}>
+      {children}
+    </div>
+  );
 }
 
 export function Deferred({
