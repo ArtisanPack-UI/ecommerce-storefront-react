@@ -8,11 +8,12 @@
  */
 
 import { formatMoney, type StorefrontMoney } from '@artisanpack-ui/ecommerce-storefront-core';
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 
 import { isSameOrigin } from '../internal/sameOrigin';
 import { showResponseToasts } from '../toasts';
+import { useStorefrontPage } from '../useStorefront';
 
 /**
  * The error bag the purchase form and the "Notify me" signup post with.
@@ -69,7 +70,7 @@ export const PURCHASE_SUCCESS_RELOAD = ['form'];
  * @returns The bag's errors, keyed by field.
  */
 export function useErrorBag(bag: string): Record<string, string> {
-  const errors = usePage().props.errors as Record<string, unknown> | null | undefined;
+  const errors = useStorefrontPage().props.errors as Record<string, unknown> | null | undefined;
   const bagged = null !== errors && 'object' === typeof errors ? errors[bag] : undefined;
 
   return null !== bagged && 'object' === typeof bagged ? (bagged as Record<string, string>) : {};

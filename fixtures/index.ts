@@ -8,3 +8,5 @@ export * from './checkout';
 // Orders and account (#7, #8)
 export * from './order';
 export * from './account';
+// Visual-editor blocks (#9)
+export * from './blocks';

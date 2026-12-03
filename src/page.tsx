@@ -4,7 +4,9 @@
  * The wrapper makes sure the client registries exist (firing
  * `ap.ecommerceStorefront.register` once) and passes the page's props
  * through the `ap.ecommerceStorefront.pageProps` filter before the page
- * renders.
+ * renders. A page rendered through a visual-editor template draws the
+ * template's block tree in place of its own content, once a template
+ * renderer is set (`setStorefrontTemplateRenderer()`).
  *
  * @since 1.0.0
  */
@@ -13,8 +15,10 @@ import { applyFilters } from '@artisanpack-ui/hooks-js';
 import { HOOKS } from '@artisanpack-ui/ecommerce-storefront-core';
 import { useMemo, type ComponentType, type ReactElement, type ReactNode } from 'react';
 
+import { getStorefrontTemplateRenderer, StorefrontTemplateContent } from './blocks/templates';
 import { registerBuiltIns } from './builtIns';
 import { getRegistries } from './registries';
+import { useStorefrontTemplate } from './useStorefront';
 
 /**
  * A page component, with Inertia's optional persistent `layout`: a
@@ -69,6 +73,12 @@ export function withStorefrontPage<TProps extends object>(
     getRegistries();
 
     const filtered = useMemo(() => filterPageProps(props, pageName), [props]);
+    const template = useStorefrontTemplate();
+    const renderTemplate = getStorefrontTemplateRenderer();
+
+    if (null !== template && null !== renderTemplate) {
+      return <StorefrontTemplateContent template={template} render={renderTemplate} />;
+    }
 
     return <Page {...filtered} />;
   }

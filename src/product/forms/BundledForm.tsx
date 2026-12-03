@@ -12,6 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import { useStorefront } from '../../useStorefront';
 import { AddToCart } from '../AddToCart';
+import { usePurchaseFormContext } from '../PurchaseFormContext';
 import { PURCHASE_ERROR_BAG, linePrice, useStorefrontPost } from '../support';
 
 /**
@@ -25,6 +26,7 @@ import { PURCHASE_ERROR_BAG, linePrice, useStorefrontPost } from '../support';
 export function BundledForm(props: StorefrontBundledFormProps): ReactElement {
   const formId = `ec-product-${props.productId}`;
   const { locale } = useStorefront();
+  const { buttonText = null } = usePurchaseFormContext();
   const [quantity, setQuantity] = useState<number | null>(props.quantity);
   const { post, processing } = useStorefrontPost(PURCHASE_ERROR_BAG);
   const sets = null === quantity || quantity < 1 ? 1 : quantity;
@@ -77,7 +79,7 @@ export function BundledForm(props: StorefrontBundledFormProps): ReactElement {
         onQuantityChange={setQuantity}
         onAdd={() => post(props.addUrl, { quantity })}
         processing={processing}
-        buttonLabel={__('Add set to cart')}
+        buttonLabel={buttonText ?? __('Add set to cart')}
         priceOnButton={false}
       />
     </div>

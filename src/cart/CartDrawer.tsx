@@ -27,12 +27,17 @@ import {
   type StorefrontCartLine,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Badge, Button, Drawer, Icon, Progress } from '@artisanpack-ui/react';
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { EmptyState } from '../components/EmptyState';
 import { Money } from '../components/Money';
-import { usePageErrors, useStorefront, useStorefrontCart } from '../useStorefront';
+import {
+  usePageErrors,
+  useStorefront,
+  useStorefrontCart,
+  useStorefrontPage,
+} from '../useStorefront';
 import { CART_DRAWER_ONLY, cartActionUrl, cartWriteOnly } from './cartRoutes';
 import { useCartDrawer, useRegisterCartDrawer } from './cartDrawerState';
 import { LineControls } from './LineControls';
@@ -63,7 +68,7 @@ interface DrawerLineProps {
  * @returns The line.
  */
 function DrawerLine({ line, cartUrl, error, removing, onRemove }: DrawerLineProps): ReactElement {
-  const writeOnly = cartWriteOnly(usePage().component);
+  const writeOnly = cartWriteOnly(useStorefrontPage().component);
   const remove = (
     <Button
       variant="link"
@@ -222,7 +227,7 @@ export function CartDrawer(): ReactElement {
   const catalogUrl = cart?.urls.catalog ?? shared.routes.storefront.base;
   const feedback = cart?.feedback ?? null;
   // On the cart page a drawer change reloads the page's cart too.
-  const writeOnly = cartWriteOnly(usePage().component);
+  const writeOnly = cartWriteOnly(useStorefrontPage().component);
 
   useFocusAfterChange(panel, feedback, `#${CART_DRAWER_CONTENT_ID}`);
 

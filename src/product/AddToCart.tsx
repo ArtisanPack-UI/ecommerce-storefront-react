@@ -73,7 +73,7 @@ export function AddToCart({
   notifyData = {},
 }: AddToCartProps): ReactElement {
   const { locale } = useStorefront();
-  const { announcement, notifySubscribed } = usePurchaseFormContext();
+  const { announcement, notifySubscribed, buttonText = null } = usePurchaseFormContext();
   const errors = useErrorBag(PURCHASE_ERROR_BAG);
   const notify = form.backInStock;
   const offersNotify = null !== notify;
@@ -132,7 +132,7 @@ export function AddToCart({
             aria-describedby={0 === describedBy.length ? undefined : describedBy.join(' ')}
             data-add-to-cart=""
           >
-            {buttonLabel ?? __('Add to cart')}
+            {buttonLabel ?? buttonText ?? __('Add to cart')}
             {null !== price ? (
               <span className="ec-add-to-cart__price" data-add-to-cart-price="">
                 {' '}
