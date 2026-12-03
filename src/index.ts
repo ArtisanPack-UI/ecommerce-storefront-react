@@ -230,3 +230,28 @@ export type {
   PaymentDriverStatus,
   UsePaymentDriver,
 } from './checkout/payment/usePaymentDriver';
+// Orders and account (#7, #8)
+export { OrderConfirmation } from './order/OrderConfirmation';
+export type { OrderConfirmationViewProps } from './order/OrderConfirmation';
+export { OrderDetails, OrderStatusBadge } from './order/OrderDetails';
+export type { OrderDetailsProps } from './order/OrderDetails';
+export { OrderLookup } from './order/OrderLookup';
+export type { OrderLookupViewProps } from './order/OrderLookup';
+export { OrderLookupLink } from './order/OrderLookupLink';
+export type { OrderLookupLinkProps } from './order/OrderLookupLink';
+export { OrderShow } from './order/OrderShow';
+export type { OrderShowProps } from './order/OrderShow';
+export { AccountShell } from './account/AccountShell';
+export type { AccountShellProps } from './account/AccountShell';
+export { AccountDashboard } from './account/AccountDashboard';
+export type { AccountDashboardViewProps } from './account/AccountDashboard';
+export { AccountOrders } from './account/AccountOrders';
+export type { AccountOrdersViewProps } from './account/AccountOrders';
+export { AccountAddresses } from './account/AccountAddresses';
+export type { AccountAddressesViewProps } from './account/AccountAddresses';
+export { AccountDownloads } from './account/AccountDownloads';
+export type { AccountDownloadsViewProps } from './account/AccountDownloads';
+export { AccountProfile } from './account/AccountProfile';
+export type { AccountProfileViewProps } from './account/AccountProfile';
+export { AccountClaim } from './account/AccountClaim';
+export type { AccountClaimViewProps } from './account/AccountClaim';

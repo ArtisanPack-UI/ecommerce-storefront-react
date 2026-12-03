@@ -57,11 +57,11 @@ describe('resolveEcommerceStorefrontPage', () => {
     const Fallback = () => <p>fallback</p>;
     const fallback = vi.fn(() => Fallback);
     const resolve = createEcommerceStorefrontResolver({ fallback });
-    const Page = await resolve('EcommerceStorefront/Account/Profile');
+    const Page = await resolve('EcommerceStorefront/Wishlist/Index');
 
     render(<Page />);
 
-    expect(fallback).toHaveBeenCalledWith('EcommerceStorefront/Account/Profile');
+    expect(fallback).toHaveBeenCalledWith('EcommerceStorefront/Wishlist/Index');
     expect(screen.getByText('fallback')).toBeInTheDocument();
   });
 });
