@@ -1,0 +1,18 @@
+{
+  "components": [],
+  "manifests": "gates/manifests",
+  "css": [
+    "node_modules/@artisanpack-ui/css/dist/index.css",
+    "node_modules/@artisanpack-ui/ecommerce-storefront-core/css/storefront.css"
+  ],
+  "stacks": {
+    "react": {
+      "host": "gates/fixture-host.tsx"
+    },
+    "livewire": {
+      "html": "build/livewire-fixtures"
+    }
+  },
+  "baselines": "gates/baselines",
+  "out": "build/gates"
+}

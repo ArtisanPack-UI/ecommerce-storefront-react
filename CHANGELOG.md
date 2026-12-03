@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to this package are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- The `@artisanpack-ui/ecommerce-storefront-react` package: `resolveEcommerceStorefrontPage()`, `createEcommerceStorefrontResolver()`, the client registries handed to `ap.ecommerceStorefront.register`, and the `ap.ecommerceStorefront.pageProps` filter.

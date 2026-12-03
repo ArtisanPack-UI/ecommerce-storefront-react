@@ -1,0 +1,177 @@
+name: Release
+
+# A `vX.Y.Z` tag creates the GitHub release and publishes
+# @artisanpack-ui/ecommerce-storefront-react X.Y.Z to npm with provenance.
+# The tag and package.json must carry the same version, and the
+# @artisanpack-ui/ecommerce-storefront-core peer must be ^X.Y.0
+# (scripts/check-versions.mjs).
+#
+# Run it by hand (workflow_dispatch) with a tag name for a dry run: it checks
+# the versions, tests and builds the package, and runs `npm publish --dry-run`.
+# Nothing is released or published.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag to rehearse, such as v1.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    name: Check no release exists for the tag
+
+    steps:
+      # This workflow must create the release itself. Fail fast with the
+      # reason instead of after the tests.
+      - name: Refuse a tag that already has a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists. It was not created by this workflow. Cut a new patch version; do not create releases by hand."
+            exit 1
+          fi
+
+  build:
+    needs: preflight
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.preflight.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    name: Check, test and build
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'push' && github.ref || inputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Check the tag matches the package and -core peer versions
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: node scripts/check-versions.mjs "$TAG"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, type check and test
+        run: |
+          npm run lint
+          npm run format:check
+          npm run type-check
+          npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Rehearse the npm publish
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: npm publish --dry-run
+
+  release:
+    needs: build
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Create Release
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Extract version from tag
+        id: version
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract release notes from CHANGELOG
+        # Passed through `env:` rather than interpolated into the script: a
+        # workflow expression is substituted before the shell parses anything,
+        # and a git tag may contain `;`, `|`, `$` and backticks.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ ! -f "CHANGELOG.md" ]; then
+            echo "Release v$VERSION" > release_notes.txt
+            exit 0
+          fi
+
+          NOTES=$(awk -v ver="$VERSION" '
+            /^## \[/ {
+              if (found) exit
+              if (index($0, "[" ver "]")) { found=1; next }
+            }
+            found { print }
+          ' CHANGELOG.md)
+
+          NOTES=$(echo "$NOTES" | sed '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+
+          if [ -z "$NOTES" ]; then
+            NOTES="Release v$VERSION — see CHANGELOG.md for details."
+          fi
+
+          echo "$NOTES" > release_notes.txt
+
+      - name: Create GitHub Release
+        # SHA-pinned: this step runs with contents: write.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          name: v${{ steps.version.outputs.version }}
+          body_path: release_notes.txt
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  npm:
+    needs: release
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Publish @artisanpack-ui/ecommerce-storefront-react
+
+    # Provenance needs an OIDC token.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

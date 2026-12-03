@@ -1,0 +1,22 @@
+/**
+ * The storefront's pages, by page path.
+ *
+ * Each key is a page name without the `EcommerceStorefront/` prefix, and
+ * each page module default-exports its component. Pages load on demand,
+ * so a host only downloads the screens a shopper visits.
+ *
+ * @since 1.0.0
+ */
+
+import type { PageLoader } from '@artisanpack-ui/ecommerce-storefront-core';
+
+import type { StorefrontPageComponent } from './page';
+
+/**
+ * Every page this package draws.
+ *
+ * @since 1.0.0
+ */
+export const PAGES: Record<string, PageLoader<StorefrontPageComponent>> = {
+  'Catalog/Index': () => import('./pages/Catalog/Index'),
+};
