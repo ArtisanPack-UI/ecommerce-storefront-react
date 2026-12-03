@@ -19,6 +19,6 @@
     "outDir": "./dist",
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests", ".storybook", "gates"],
+  "include": ["src", "tests", ".storybook", "gates", "fixtures"],
   "exclude": ["node_modules", "dist", "storybook-static"]
 }

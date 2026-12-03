@@ -1,0 +1,415 @@
+/**
+ * The storefront layout: every storefront page renders inside it.
+ *
+ * Mirrors ecommerce-storefront-livewire's `layouts/app` and
+ * `partials/global`: "Skip to content", the sticky header (the store's mark
+ * and name, the store navigation, the header search and the header
+ * actions; below 768px a menu button opens the navigation in a drawer),
+ * the page, the footer (link columns, copyright, currency switcher and
+ * theme toggle), then the toaster, the cart drawer and the cart merge
+ * prompt. The page's title and search-engine tags go to `<Head>`.
+ *
+ * Pages use it as Inertia's persistent layout (`Page.layout =
+ * storefrontLayout`), so the drawer and toaster outlive visits. The
+ * checkout uses `checkoutLayout`: the slim secure header and no footer.
+ *
+ * Header actions come from the `headerActions` client registry, keyed by
+ * the `component` of each `ecommerceStorefront.headerActions` entry; an
+ * entry with no registered component draws nothing.
+ *
+ * @since 1.0.0
+ */
+
+import { __, seoDocumentTitle, seoHeadTags } from '@artisanpack-ui/ecommerce-storefront-core';
+import { Button, Drawer, Icon, Link, Navbar, NavbarItem, ThemeToggle } from '@artisanpack-ui/react';
+import { Head } from '@inertiajs/react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+
+import { CartDrawer } from '../cart/CartDrawer';
+import { CartDrawerProvider } from '../cart/cartDrawerState';
+import { MergePrompt } from '../cart/MergePrompt';
+import { CurrencySwitcher } from '../components/CurrencySwitcher';
+import { SearchBox } from '../components/SearchBox';
+import { Toaster } from '../components/Toaster';
+import { registerStorefrontIcons } from '../icons';
+import { addBuiltInRegistration, getRegistries } from '../registries';
+import { showStorefrontToast } from '../toasts';
+import { useStorefront } from '../useStorefront';
+import { registerHeaderActions } from './headerActions';
+
+// Called, not a bare side-effect import: the package is `sideEffects: false`,
+// so bundlers drop modules imported only for their side effects.
+addBuiltInRegistration(registerHeaderActions);
+registerStorefrontIcons();
+
+/**
+ * The chrome around the page.
+ *
+ * @since 1.0.0
+ */
+export type StorefrontChrome = 'default' | 'checkout';
+
+/**
+ * Props for {@link StorefrontLayout}.
+ *
+ * @since 1.0.0
+ */
+export interface StorefrontLayoutProps {
+  children?: ReactNode;
+  /** `checkout` draws the slim secure header and no navigation or footer. */
+  chrome?: StorefrontChrome;
+}
+
+/** Toast lists already shown, so a re-render never shows them twice. */
+const shownToasts = new WeakSet<object>();
+
+/**
+ * The store's mark and name, linking to the catalog.
+ */
+function Brand({ attributes = {} }: { attributes?: Record<string, string> }): ReactElement {
+  const { store } = useStorefront();
+
+  return (
+    <a href={store.url} className="ec-brand" {...attributes}>
+      <span className="ec-brand__mark" aria-hidden="true">
+        {store.mark}
+      </span>
+      <span className="ec-brand__name">{store.name}</span>
+    </a>
+  );
+}
+
+/**
+ * The page's `<title>` and search-engine tags.
+ */
+function StorefrontHead(): ReactElement {
+  const { seo } = useStorefront();
+
+  return (
+    <Head title={seoDocumentTitle(seo)}>
+      {seoHeadTags(seo).map((tag) =>
+        'script' === tag.tag ? (
+          <script
+            key={tag.key}
+            head-key={tag.key}
+            {...tag.attributes}
+            dangerouslySetInnerHTML={{ __html: tag.content ?? '' }}
+          />
+        ) : 'link' === tag.tag ? (
+          <link key={tag.key} head-key={tag.key} {...tag.attributes} />
+        ) : (
+          <meta key={tag.key} head-key={tag.key} {...tag.attributes} />
+        ),
+      )}
+    </Head>
+  );
+}
+
+/**
+ * The header actions, from the `headerActions` registry.
+ */
+function HeaderActions(): ReactElement {
+  const { headerActions } = useStorefront();
+  const registry = getRegistries().headerActions;
+
+  return (
+    <>
+      {headerActions.map((action) => {
+        const Action = registry.get(action.component)?.component;
+
+        return undefined === Action ? null : <Action key={action.key} action={action} />;
+      })}
+    </>
+  );
+}
+
+/**
+ * The store header with its navigation drawer.
+ */
+function StoreHeader(): ReactElement {
+  const { navigation, search, store } = useStorefront();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const hasNavigation = navigation.length > 0;
+
+  return (
+    <>
+      <Navbar
+        sticky
+        label={__('Store')}
+        className="ec-header"
+        data-storefront-header=""
+        brand={
+          <>
+            {hasNavigation ? (
+              <span className="ec-header__menu">
+                <Button
+                  ref={menuButton}
+                  variant="ghost"
+                  color="neutral"
+                  size="sm"
+                  iconOnly
+                  leadingIcon="menu"
+                  aria-label={__('Menu')}
+                  aria-haspopup="dialog"
+                  aria-controls="ecommerce-storefront-menu-content"
+                  onClick={() => setMenuOpen(true)}
+                  data-storefront-menu-open=""
+                />
+              </span>
+            ) : null}
+            <Brand attributes={{ 'data-storefront-brand': '' }} />
+          </>
+        }
+        search={null !== search.url ? <SearchBox className="ec-header-search" /> : undefined}
+        actions={
+          <>
+            {null !== search.url ? (
+              <Button
+                variant="ghost"
+                color="neutral"
+                size="sm"
+                iconOnly
+                leadingIcon="search"
+                href={search.url}
+                className="ec-header-search-link"
+                aria-label={__('Search')}
+                data-header-search-link=""
+              />
+            ) : null}
+            <HeaderActions />
+          </>
+        }
+      >
+        {navigation.map((link) => (
+          <NavbarItem
+            key={link.url}
+            href={link.url}
+            current={link.current}
+            data-storefront-nav-link=""
+          >
+            {link.label}
+          </NavbarItem>
+        ))}
+      </Navbar>
+
+      {hasNavigation ? (
+        <Drawer
+          side="start"
+          id="ecommerce-storefront-menu-content"
+          size="sm"
+          title={store.name}
+          closeLabel={__('Close menu')}
+          open={menuOpen}
+          onOpenChange={(open) => {
+            setMenuOpen(open);
+
+            if (!open) {
+              menuButton.current?.focus();
+            }
+          }}
+          data-storefront-menu=""
+        >
+          <nav aria-label={__('Store')}>
+            <ul role="list" className="ec-menu-list">
+              {navigation.map((link) => (
+                <li key={link.url}>
+                  <a
+                    href={link.url}
+                    className="ec-menu-list__link"
+                    aria-current={link.current ? 'page' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Drawer>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The checkout's slim secure header.
+ */
+function CheckoutHeader(): ReactElement {
+  const { cart } = useStorefront();
+
+  return (
+    <header className="ec-checkout-header" data-checkout-header="">
+      <div className="ec-checkout-header__inner">
+        <Brand />
+        <span className="ec-checkout-header__secure">
+          <Icon name="lock" aria-hidden="true" />
+          <span>{__('Secure checkout')}</span>
+        </span>
+        {null !== cart.url ? (
+          <Link
+            href={cart.url}
+            tone="muted"
+            standalone
+            leadingIcon="arrow-left"
+            className="ec-checkout-header__back"
+            data-checkout-back-to-cart=""
+          >
+            {__('Back to cart')}
+          </Link>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+/**
+ * The footer.
+ */
+function Footer(): ReactElement {
+  const { store, footer } = useStorefront();
+
+  return (
+    <footer className="ec-footer" data-storefront-footer="">
+      <div className="ec-footer__inner">
+        <div className="ec-footer__top">
+          <div className="ec-footer__about">
+            <Brand />
+            {null !== store.tagline && '' !== store.tagline.trim() ? (
+              <p className="ec-footer__tagline" data-storefront-tagline="">
+                {store.tagline}
+              </p>
+            ) : null}
+          </div>
+
+          {footer.length > 0 ? (
+            <nav className="ec-footer__nav" aria-label={__('Footer')}>
+              {footer.map((column) => (
+                <div key={column.key} className="ec-footer__column" data-footer-column={column.key}>
+                  <h2 id={`ec-footer-${column.key}`} className="ec-footer__title">
+                    {column.title}
+                  </h2>
+                  <ul
+                    role="list"
+                    className="ec-footer__links"
+                    aria-labelledby={`ec-footer-${column.key}`}
+                  >
+                    {column.links.map((link) => (
+                      <li key={`${link.url}-${link.label}`}>
+                        <a href={link.url} className="ec-footer__link">
+                          {link.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+
+        <div className="ec-footer__bottom">
+          <p className="ec-footer__copyright">
+            &copy; {new Date().getFullYear()} {store.name}
+          </p>
+          <div className="ec-footer__settings">
+            <CurrencySwitcher placement="footer" />
+            <ThemeToggle variant="icon" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/**
+ * The storefront layout.
+ *
+ * @since 1.0.0
+ *
+ * @param props - The page and the chrome.
+ * @returns The layout.
+ */
+export function StorefrontLayout({
+  children,
+  chrome = 'default',
+}: StorefrontLayoutProps): ReactElement {
+  const shared = useStorefront();
+  const checkout = 'checkout' === chrome;
+
+  useEffect(() => {
+    const list = shared.toasts;
+
+    if (!Array.isArray(list) || shownToasts.has(list)) {
+      return;
+    }
+
+    shownToasts.add(list);
+    list.forEach((toast) => showStorefrontToast(toast));
+  }, [shared.toasts]);
+
+  useEffect(() => {
+    document.body.classList.add('ec-storefront');
+
+    if (checkout) {
+      document.body.setAttribute('data-storefront-chrome', 'checkout');
+    } else {
+      document.body.removeAttribute('data-storefront-chrome');
+    }
+  }, [checkout]);
+
+  return (
+    <CartDrawerProvider openRequested={shared.cart.open}>
+      <StorefrontHead />
+      <a
+        href="#ecommerce-storefront-content"
+        className="apui-button ec-skip-link"
+        data-variant="solid"
+        data-color="primary"
+        data-size="sm"
+        data-skip-link=""
+      >
+        {__('Skip to content')}
+      </a>
+
+      {checkout ? <CheckoutHeader /> : <StoreHeader />}
+
+      <main className="ec-main">
+        <div id="ecommerce-storefront-content" tabIndex={-1} className="ec-main__content">
+          {children}
+        </div>
+      </main>
+
+      {checkout ? null : <Footer />}
+
+      <div data-ecommerce-storefront-global="">
+        <Toaster />
+        <CartDrawer />
+        <MergePrompt />
+      </div>
+    </CartDrawerProvider>
+  );
+}
+
+/**
+ * The persistent layout pages assign: `Page.layout = storefrontLayout`.
+ *
+ * @since 1.0.0
+ *
+ * @param page - The page element.
+ * @returns The page in the storefront layout.
+ */
+export function storefrontLayout(page: ReactNode): ReactElement {
+  return <StorefrontLayout>{page}</StorefrontLayout>;
+}
+
+/**
+ * The checkout's persistent layout: the slim secure header, no footer.
+ *
+ * @since 1.0.0
+ *
+ * @param page - The page element.
+ * @returns The page in the checkout layout.
+ */
+export function checkoutLayout(page: ReactNode): ReactElement {
+  return <StorefrontLayout chrome="checkout">{page}</StorefrontLayout>;
+}

@@ -19,3 +19,79 @@ export type { StorefrontPageComponent } from './page';
 
 export { addBuiltInRegistration, getRegistries, resetRegistries } from './registries';
 export type { ReactStorefrontRegistries, RegisteredComponent } from './registries';
+
+export {
+  usePageErrors,
+  useStorefront,
+  useStorefrontCart,
+  useStorefrontTemplate,
+} from './useStorefront';
+
+export {
+  getStorefrontToaster,
+  resetStorefrontToaster,
+  runToastAction,
+  showResponseToasts,
+  showStorefrontToast,
+} from './toasts';
+export type { StorefrontToaster } from './toasts';
+
+export { STOREFRONT_ICONS, registerStorefrontIcons } from './icons';
+
+// Layout
+export { StorefrontLayout, checkoutLayout, storefrontLayout } from './layout/StorefrontLayout';
+export type { StorefrontChrome, StorefrontLayoutProps } from './layout/StorefrontLayout';
+export { AccountAction, CurrencyAction, registerHeaderActions } from './layout/headerActions';
+export type { HeaderActionProps } from './layout/headerActions';
+
+// Cart drawer state and the pieces #5 completes
+export { CartDrawerProvider, useCartDrawer, useRegisterCartDrawer } from './cart/cartDrawerState';
+export type { CartDrawerState } from './cart/cartDrawerState';
+export { CartDrawer } from './cart/CartDrawer';
+export { CartHeaderButton } from './cart/CartHeaderButton';
+export { MergePrompt } from './cart/MergePrompt';
+
+// Search
+export { HeaderSearch } from './search/HeaderSearch';
+export type { HeaderSearchProps } from './search/HeaderSearch';
+
+// Shared components
+export { Address } from './components/Address';
+export type { AddressProps } from './components/Address';
+export { AddressForm } from './components/AddressForm';
+export type { AddressFormProps } from './components/AddressForm';
+export { CategoryGrid } from './components/CategoryGrid';
+export type { CategoryGridProps } from './components/CategoryGrid';
+export { ChoiceCards } from './components/ChoiceCards';
+export type { ChoiceCardsProps } from './components/ChoiceCards';
+export { CurrencySwitcher } from './components/CurrencySwitcher';
+export type { CurrencySwitcherProps } from './components/CurrencySwitcher';
+export { EmptyState } from './components/EmptyState';
+export type { EmptyStateProps } from './components/EmptyState';
+export { Field } from './components/Field';
+export type { FieldProps } from './components/Field';
+export { GALLERY_SHOW_EVENT, Gallery } from './components/Gallery';
+export type { GalleryProps } from './components/Gallery';
+export { Money } from './components/Money';
+export type { MoneyProps } from './components/Money';
+export { Price } from './components/Price';
+export type { PriceProps } from './components/Price';
+export { PriceRange } from './components/PriceRange';
+export type { PriceRangeProps, PriceRangeValue } from './components/PriceRange';
+export { ProductCard } from './components/ProductCard';
+export type { ProductCardProps } from './components/ProductCard';
+export { Quantity } from './components/Quantity';
+export type { QuantityProps } from './components/Quantity';
+export { RatingInput } from './components/RatingInput';
+export type { RatingInputProps } from './components/RatingInput';
+export { RatingSummary } from './components/RatingSummary';
+export type { RatingSummaryProps } from './components/RatingSummary';
+export { SearchBox } from './components/SearchBox';
+export type { SearchBoxProps } from './components/SearchBox';
+export { Skeleton } from './components/Skeleton';
+export type { SkeletonProps } from './components/Skeleton';
+export { StockStatus } from './components/StockStatus';
+export type { StockStatusProps } from './components/StockStatus';
+export { Swatches } from './components/Swatches';
+export type { SwatchesProps } from './components/Swatches';
+export { Toaster } from './components/Toaster';

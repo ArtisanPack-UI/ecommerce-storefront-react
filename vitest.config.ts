@@ -1,8 +1,19 @@
+import { fileURLToPath } from 'node:url';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // One Inertia stand-in for Storybook and the tests (.storybook/inertia.tsx).
+    alias: [
+      {
+        find: /^@inertiajs\/react$/,
+        replacement: fileURLToPath(new URL('./.storybook/inertia.tsx', import.meta.url)),
+      },
+    ],
+  },
   test: {
     globals: true,
     environment: 'jsdom',

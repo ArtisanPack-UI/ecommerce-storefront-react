@@ -1,10 +1,13 @@
 /**
  * `EcommerceStorefront/Catalog/Index`: the catalog page.
  *
+ * #3 ports the catalog's listing here; for now it draws the storefront
+ * layout around an empty page.
+ *
  * @since 1.0.0
  */
 
-import type { ReactElement } from 'react';
+import { storefrontLayout } from '../../layout/StorefrontLayout';
 
 /**
  * The catalog page.
@@ -13,6 +16,8 @@ import type { ReactElement } from 'react';
  *
  * @returns The page.
  */
-export default function CatalogIndex(): ReactElement {
-  return <main id="main-content" className="ec-main" />;
+export default function CatalogIndex(): null {
+  return null;
 }
+
+CatalogIndex.layout = storefrontLayout;
