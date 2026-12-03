@@ -38,6 +38,14 @@ export interface PaymentDriverFailure {
 }
 
 /**
+ * Where a reported result left the shopper: on their way elsewhere, or
+ * still on the checkout.
+ *
+ * @since 1.0.0
+ */
+export type PaymentReportOutcome = 'left' | 'stayed';
+
+/**
  * What the checkout gives the component registered for a payment driver.
  *
  * @since 1.0.0
@@ -48,9 +56,12 @@ export interface PaymentDriverComponentProps<TProps extends object = Record<stri
   /**
    * Hands the driver's result to the checkout: `confirmed` places the
    * order, `redirect` leaves for the provider, `failed` is reported to the
-   * server. Resolves once the checkout has acted on it.
+   * server. Resolves once the checkout has acted on it: `left` when the
+   * shopper is on their way elsewhere (the confirmation page, the
+   * provider), `stayed` when they are still on the checkout and the driver
+   * should give "Pay" back.
    */
-  report: (result: PaymentDriverResult) => Promise<void>;
+  report: (result: PaymentDriverResult) => Promise<PaymentReportOutcome | void>;
   /**
    * The latest failure the checkout knows of, or null. A driver that mounts
    * with one shows its message.
@@ -191,7 +202,13 @@ export function usePaymentDriver<TProps extends object>(
     }
 
     setStatus('placing');
-    await report(result);
+
+    // Placing the order can end without leaving the checkout (throttled,
+    // the cart gone, a server error): "Pay" comes back then.
+    if ('stayed' === (await report(result))) {
+      busy.current = false;
+      setStatus('idle');
+    }
   }, [driver, report, showError]);
 
   return { elementRef, pay, status, error, errorId };

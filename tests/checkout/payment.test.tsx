@@ -21,12 +21,13 @@ import {
   stripeAppearance,
   type PaymentDriverComponentProps,
   type PaymentDriverFailure,
+  type PaymentReportOutcome,
   type StripeLoader,
   usePaymentDriver,
 } from '../../src';
 import { renderWithPage } from '../support/render';
 
-type Report = (result: PaymentDriverResult) => Promise<void>;
+type Report = (result: PaymentDriverResult) => Promise<PaymentReportOutcome | void>;
 
 function last<T>(list: T[]): T {
   return list[list.length - 1] as T;
@@ -563,6 +564,136 @@ describe('PaymentDriverHost', () => {
 
     await expect(context.stillPayable()).resolves.toBe(false);
     expect(reload).toHaveBeenCalled();
+  });
+
+  /**
+   * Registers a driver whose `confirm` gives `result`, and shows its
+   * status and error.
+   */
+  function payingProbe(result: PaymentDriverResult): { pay: () => Promise<void> } {
+    const handle = { pay: async (): Promise<void> => undefined };
+
+    function Probe(props: PaymentDriverComponentProps) {
+      const driver = useMemo<PaymentDriver>(
+        () => ({ mount: () => undefined, confirm: async () => result }),
+        [],
+      );
+      const state = usePaymentDriver(driver, props);
+
+      handle.pay = state.pay;
+
+      return (
+        <p data-payment-driver="probe">
+          {state.status}: {state.error ?? 'no error'}
+        </p>
+      );
+    }
+
+    getRegistries().paymentDrivers.register('probe', Probe);
+
+    return handle;
+  }
+
+  it('gives "Pay" back when placing the order ends on the checkout', async () => {
+    const handle = payingProbe({ status: 'confirmed', reference: 'pi_123' });
+
+    // Throttled, or the cart was gone: the server redirects back to the checkout.
+    vi.spyOn(router, 'post').mockImplementation(((
+      _url: string,
+      _data: unknown,
+      options: { onSuccess: () => void; onFinish: () => void },
+    ) => {
+      options.onSuccess();
+      options.onFinish();
+    }) as never);
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    await act(async () => {
+      await handle.pay();
+    });
+
+    expect(screen.getByText('idle: no error')).toBeInTheDocument();
+  });
+
+  it('says so and gives "Pay" back when placing the order gets no answer', async () => {
+    const handle = payingProbe({ status: 'confirmed', reference: 'pi_123' });
+
+    // A 419 or a server error: neither onSuccess nor onError.
+    vi.spyOn(router, 'post').mockImplementation(((
+      _url: string,
+      _data: unknown,
+      options: { onFinish: () => void },
+    ) => options.onFinish()) as never);
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    await act(async () => {
+      await handle.pay();
+    });
+
+    expect(
+      screen.getByText(
+        "idle: Your payment couldn't be completed. Try again or use another payment method.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('doesn\'t leave for a redirect URL that isn\'t http(s), and gives "Pay" back', async () => {
+    const assign = vi.fn();
+
+    vi.stubGlobal('location', { ...window.location, assign, href: window.location.href });
+
+    const handle = payingProbe({ status: 'redirect', url: 'javascript:alert(1)' });
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    await act(async () => {
+      await handle.pay();
+    });
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        "idle: Your payment couldn't be completed. Try again or use another payment method.",
+      ),
+    ).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("doesn't reload when the payable check fails, and says so", async () => {
+    const contexts: PaymentDriverContext[] = [];
+    const failures: (PaymentDriverFailure | null)[] = [];
+
+    function Probe({ context, failure }: PaymentDriverComponentProps) {
+      contexts.push(context);
+      failures.push(failure);
+
+      return null;
+    }
+
+    getRegistries().paymentDrivers.register('probe', Probe);
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 419 }));
+
+    const reload = vi.spyOn(router, 'reload');
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await act(async () => {
+        await expect(last(contexts).stillPayable()).resolves.toBe(false);
+      });
+    }
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(last(failures)).toMatchObject({
+      message: "Your payment couldn't be completed. Try again or use another payment method.",
+      source: 'server',
+    });
   });
 
   it('leaves for the provider on a redirect', async () => {

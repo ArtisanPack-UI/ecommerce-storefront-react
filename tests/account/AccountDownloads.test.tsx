@@ -52,6 +52,28 @@ describe('AccountDownloads', () => {
     );
   });
 
+  it('leaves a modified or middle click to the browser', () => {
+    const post = vi.spyOn(router, 'post');
+    renderWithPage(<AccountDownloads {...downloadsProps()} />);
+
+    const link = screen.getByRole('link', { name: /^Download Field guide/ });
+
+    for (const init of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ]) {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+
+      link.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('shows each license key with its state and activations', () => {
     renderWithPage(<AccountDownloads {...downloadsProps()} />);
 

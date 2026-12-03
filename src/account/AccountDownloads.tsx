@@ -154,7 +154,16 @@ export function AccountDownloads({
   const hasLicenses = licenses.items.length > 0;
 
   const download = (event: MouseEvent, row: StorefrontAccountDownload): void => {
-    if (null === row.linkUrl) {
+    // A modified or middle click keeps the browser's own handling (a new
+    // tab or window) on the plain signed link.
+    if (
+      null === row.linkUrl ||
+      0 !== event.button ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
       return;
     }
 

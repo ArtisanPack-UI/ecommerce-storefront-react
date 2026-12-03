@@ -11,11 +11,12 @@ import {
   type StorefrontPaymentSetup,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { router } from '@inertiajs/react';
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react';
 
 import { postJson } from '../../cart/cartRoutes';
 import { getRegistries } from '../../registries';
 import { useCheckout } from '../checkoutState';
+import type { PaymentReportOutcome } from './usePaymentDriver';
 
 /**
  * Props of {@link PaymentDriverHost}.
@@ -65,25 +66,42 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
     const answer = await postJson<{ payable?: boolean }>(urls.paymentPayable, {
       reference: setup.reference,
     });
-    const payable = 200 === answer.status && true === answer.body?.payable;
 
-    // A 429 already showed its toasts; anything else that isn't payable
-    // needs the payment set up again for the order as it is now.
-    if (!payable && 429 !== answer.status) {
-      router.reload();
+    if (200 === answer.status && true === answer.body?.payable) {
+      return true;
     }
 
-    return payable;
-  }, [setup.reference, urls.paymentPayable]);
+    // Only the server saying the order changed needs the payment set up
+    // again for the order as it is now. A 429 already showed its toasts;
+    // a failed request (offline, an expired page, a server error) changes
+    // nothing, so it gets the generic message.
+    if (200 === answer.status && false === answer.body?.payable) {
+      router.reload();
+    } else if (429 !== answer.status) {
+      reportPaymentFailure(paymentFailureMessage(null), 'server');
+    }
+
+    return false;
+  }, [setup.reference, urls.paymentPayable, reportPaymentFailure]);
 
   const context = useMemo<PaymentDriverContext>(
     () => ({ payment: setup, returnUrl: urls.return, stillPayable }),
     [setup, urls.return, stillPayable],
   );
 
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const report = useCallback(
-    (result: PaymentDriverResult): Promise<void> =>
-      new Promise<void>((resolve) => {
+    (result: PaymentDriverResult): Promise<PaymentReportOutcome> =>
+      new Promise<PaymentReportOutcome>((resolve) => {
         if ('failed' === result.status) {
           reportPaymentFailure(result.message, 'driver');
         } else {
@@ -93,9 +111,13 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
         if ('redirect' === result.status) {
           if (isHttpUrl(result.url)) {
             window.location.assign(result.url);
+            resolve('left');
+
+            return;
           }
 
-          resolve();
+          reportPaymentFailure(paymentFailureMessage(null), 'server');
+          resolve('stayed');
 
           return;
         }
@@ -103,10 +125,12 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
         const url = 'confirmed' === result.status ? urls.paymentConfirmed : urls.paymentFailed;
 
         if (null === url) {
-          resolve();
+          resolve('stayed');
 
           return;
         }
+
+        let answered = false;
 
         router.post(
           url,
@@ -114,7 +138,12 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
           {
             preserveScroll: true,
             preserveState: true,
+            onSuccess: () => {
+              answered = true;
+            },
             onError: (errors: Record<string, string>) => {
+              answered = true;
+
               if ('confirmed' !== result.status) {
                 return;
               }
@@ -125,7 +154,21 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
 
               reportPaymentFailure(message, 'server');
             },
-            onFinish: () => resolve(),
+            onFinish: () => {
+              // Placed: the confirmation page took the checkout's place.
+              if (!mounted.current) {
+                resolve('left');
+
+                return;
+              }
+
+              // Neither placed nor refused (a 419, a server error): say so.
+              if (!answered && 'confirmed' === result.status) {
+                reportPaymentFailure(paymentFailureMessage(null), 'server');
+              }
+
+              resolve('stayed');
+            },
           },
         );
       }),

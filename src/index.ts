@@ -228,6 +228,7 @@ export type {
   PaymentDriverComponentProps,
   PaymentDriverFailure,
   PaymentDriverStatus,
+  PaymentReportOutcome,
   UsePaymentDriver,
 } from './checkout/payment/usePaymentDriver';
 // Orders and account (#7, #8)
