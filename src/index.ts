@@ -172,6 +172,7 @@ export type {
   RecentlyViewedProps,
 } from './product/sections/RecentlyViewed';
 export { SoldOutNotice } from './product/sections/SoldOutNotice';
+export type { SoldOutNoticeProps } from './product/sections/SoldOutNotice';
 export { registerProductSections } from './product/sections/registerProductSections';
 // The cart page, drawer and merge prompt (#5)
 export { Cart } from './cart/Cart';
