@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { backInStock, pageProps, productShow, simpleForm, variableForm } from '../../fixtures';
-import { getRegistries, resolveEcommerceStorefrontPage } from '../../src';
+import { getRegistries, resolveEcommerceStorefrontPage, type SoldOutNoticeProps } from '../../src';
 import ProductShow from '../../src/pages/Product/Show';
 import { renderWithPage } from '../support/render';
 
@@ -82,6 +82,17 @@ describe('Product/Show', () => {
 
     expect(screen.getByText('This item is sold out')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notify me' })).toBeInTheDocument();
+  });
+
+  it("hands a sold-out notice of the host's the product's id", () => {
+    getRegistries().productSections.register(
+      'preorder-notice',
+      ({ productId }: SoldOutNoticeProps) => <p>Pre-order {productId}</p>,
+    );
+
+    renderShow({ soldOut: { component: 'preorder-notice' } });
+
+    expect(screen.getByText('Pre-order 7')).toBeInTheDocument();
   });
 
   it('draws the details accordion with the description open', () => {

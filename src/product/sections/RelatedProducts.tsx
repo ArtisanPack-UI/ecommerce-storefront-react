@@ -40,7 +40,11 @@ export interface RelatedProductsProps {
   heading?: string | null;
   /** Placeholder cards while loading (1–4). */
   limit?: number | null;
-  /** Columns from the server's params. */
+  /**
+   * Columns from the section's params. The server applies them to the
+   * suggestions (`related.columns`), which the row reads, so the section
+   * itself doesn't need them.
+   */
   columns?: number | null;
   /** Where a card's "Add to cart" posts; defaults to the storefront's `cart/add`. */
   addToCartUrl?: string | null;

@@ -20,6 +20,10 @@ import { OrderDetails, OrderStatusBadge } from './OrderDetails';
 /**
  * Props for {@link OrderConfirmation}.
  *
+ * `owner` comes with the page's props, but the view, like the Livewire one,
+ * decides on the guest hints from `registerUrl` and `lookupUrl`, which the
+ * server leaves null for the order's owner.
+ *
  * @since 1.0.0
  */
 export interface OrderConfirmationViewProps extends OrderConfirmationProps {

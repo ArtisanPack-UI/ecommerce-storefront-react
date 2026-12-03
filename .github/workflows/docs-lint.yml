@@ -3,19 +3,22 @@ name: Docs lint
 # Checks docs/ against the org docs standard:
 # https://github.com/ArtisanPack-UI/.github/blob/main/DOCS_STANDARD.md
 #
-# docs/ arrives with the 1.0.0 release PR, so until then this runs only
-# when docs/ changes. Add 'src/**' and 'package.json' to both path lists
-# once docs/ exists, so a code change that leaves the docs behind fails.
+# Runs when docs/ or the code it documents changes, so a code change that
+# leaves the docs behind fails.
 
 on:
   pull_request:
     paths:
       - 'docs/**'
+      - 'src/**'
+      - 'package.json'
       - '.github/workflows/docs-lint.yml'
   push:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'src/**'
+      - 'package.json'
   workflow_dispatch:
 
 jobs:

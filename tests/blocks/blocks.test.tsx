@@ -257,6 +257,55 @@ describe('product blocks', () => {
     expect(screen.queryByLabelText('Quantity')).toBeNull();
   });
 
+  it('hides the stepper when the block turns it off, whatever the form says', () => {
+    renderWithPage(
+      <StorefrontBlock
+        presentation={presentation('artisanpack-commerce/add-to-cart', {
+          props: {
+            ...blockProps['artisanpack-commerce/add-to-cart'],
+            form: { component: 'simple', props: simpleForm({ showQuantity: true }) },
+            showQuantity: false,
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Add to cart/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+  });
+
+  it("doesn't bring back a stepper the form leaves out", () => {
+    renderWithPage(
+      <StorefrontBlock
+        presentation={presentation('artisanpack-commerce/add-to-cart', {
+          props: {
+            ...blockProps['artisanpack-commerce/add-to-cart'],
+            form: { component: 'simple', props: simpleForm({ showQuantity: false }) },
+            showQuantity: true,
+          },
+        })}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+  });
+
+  it('shows the stepper when both the block and the form allow it', () => {
+    renderWithPage(
+      <StorefrontBlock
+        presentation={presentation('artisanpack-commerce/add-to-cart', {
+          props: {
+            ...blockProps['artisanpack-commerce/add-to-cart'],
+            form: { component: 'simple', props: simpleForm({ showQuantity: true }) },
+            showQuantity: true,
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
+  });
+
   it('says a product without a purchase form can’t be bought online', () => {
     renderWithPage(
       <StorefrontBlock

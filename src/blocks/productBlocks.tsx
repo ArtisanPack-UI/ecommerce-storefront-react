@@ -92,7 +92,9 @@ export function ProductPriceBlock({
 
 /**
  * The Add-to-Cart Button block: the product's purchase form from the
- * `productForms` registry, or a neutral notice when its type has none.
+ * `productForms` registry, or a neutral notice when its type has none. The
+ * block's `showQuantity` can hide the form's stepper, never bring back one
+ * the form leaves out.
  *
  * @since 1.0.0
  *
@@ -102,7 +104,7 @@ export function ProductPriceBlock({
 export function AddToCartBlock({
   props,
 }: StorefrontBlockComponentProps<StorefrontAddToCartBlockProps>): ReactElement | null {
-  const { product, form, buttonText, unavailable } = props;
+  const { product, form, showQuantity, buttonText, unavailable } = props;
   const context = useMemo(
     () => ({
       productName: product.name,
@@ -130,7 +132,11 @@ export function AddToCartBlock({
 
   return undefined === Form ? null : (
     <PurchaseFormContext.Provider value={context}>
-      <Form key={`${form.component}-${product.id}`} {...form.props} />
+      <Form
+        key={`${form.component}-${product.id}`}
+        {...form.props}
+        showQuantity={showQuantity && false !== form.props.showQuantity}
+      />
     </PurchaseFormContext.Provider>
   );
 }
