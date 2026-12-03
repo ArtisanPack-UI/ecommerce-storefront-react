@@ -47,6 +47,8 @@ The Composer package, `@artisanpack-ui/ecommerce-storefront-core`, this package 
 
 This package's `-core` peer range is always `^X.Y.0` for its own `X.Y`, so patch releases of either side mix freely, and a minor or major release moves both. A front end that is behind the server usually shows up as `EcommerceStorefrontPageNotFoundError` for a page it doesn't have yet. See [Troubleshooting](../troubleshooting.md#the-page-rejects-with-ecommercestorefrontpagenotfounderror).
 
+With 1.0, use the Composer package and `-core` 1.0.1 or later: 1.0.1 adds the toaster's "Dismiss notification" string to the catalogs and prints the SSR entry that loads translations in `render`.
+
 ## Translations
 
 The package ships no language files. Its strings go through `__()` and `trans_choice()` from `-core`, which read the catalog the -inertia root view embeds. Languages, overrides and right-to-left layouts are set up on the server. See [Localization](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/localization).
