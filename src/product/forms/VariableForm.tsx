@@ -18,9 +18,9 @@ import type {
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { __ } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Icon, Select } from '@artisanpack-ui/react';
-import { router } from '@inertiajs/react';
 import { useRef, useState, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../../internal/storefrontRouter';
 import { Swatches } from '../../components/Swatches';
 import { cx } from '../../internal/classes';
 import { AddToCart } from '../AddToCart';
@@ -80,6 +80,7 @@ export function VariableForm(props: StorefrontVariableFormProps): ReactElement {
   const { productUrl, variantId } = usePurchaseFormContext();
   const errors = useErrorBag(PURCHASE_ERROR_BAG);
   const { post, processing } = useStorefrontPost(PURCHASE_ERROR_BAG);
+  const visits = useStorefrontRouter();
   const variantError = errors.variant;
 
   // The selection the latest choice asked for, and that request: a second
@@ -132,7 +133,7 @@ export function VariableForm(props: StorefrontVariableFormProps): ReactElement {
     setForm(next);
 
     if (null !== productUrl && next.variantId !== variantId) {
-      router.get(productUrl, null === next.variantId ? {} : { variant: next.variantId }, {
+      visits.get(productUrl, null === next.variantId ? {} : { variant: next.variantId }, {
         only: VARIANT_RELOAD,
         preserveScroll: true,
         preserveState: true,

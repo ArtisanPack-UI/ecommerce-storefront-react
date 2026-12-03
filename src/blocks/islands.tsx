@@ -17,7 +17,10 @@ import type {
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { useState, type ReactElement } from 'react';
+
 import type { StorefrontPageSnapshot } from '../internal/pageContext';
+import { StorefrontBlockHost } from './blockHost';
 import { StorefrontBlockRoot } from './blockRoot';
 import { getStorefrontBlock, StorefrontBlockBody } from './StorefrontBlock';
 
@@ -100,6 +103,42 @@ export function readBlockIsland(element: HTMLElement): StorefrontBlockPresentati
 }
 
 /**
+ * An island's block. On a storefront page it is the block itself; on a page
+ * the storefront didn't render it gets a host, which fetches its props
+ * again after its requests (Inertia's when the page has an Inertia page,
+ * else JSON requests).
+ *
+ * @param props - The island's presentation, whether it needs a host and whether Inertia drew the page.
+ * @returns The block.
+ */
+function IslandBlock({
+  presentation: initial,
+  hosted,
+  inertia,
+}: {
+  presentation: StorefrontBlockPresentation;
+  hosted: boolean;
+  inertia: boolean;
+}): ReactElement {
+  const [presentation, setPresentation] = useState<StorefrontBlockPresentation | null>(initial);
+
+  if (!hosted) {
+    return <StorefrontBlockBody presentation={presentation} />;
+  }
+
+  return (
+    <StorefrontBlockHost
+      name={initial.name}
+      attributes={initial.attributes}
+      inertia={inertia}
+      onPresentation={setPresentation}
+    >
+      <StorefrontBlockBody presentation={presentation} />
+    </StorefrontBlockHost>
+  );
+}
+
+/**
  * Hydrates the commerce block islands under `root` that aren't hydrated
  * yet. An island whose name has no component, or whose props don't parse,
  * keeps its fallback.
@@ -137,7 +176,11 @@ export function hydrateStorefrontBlocks(
 
     island.render(
       <StorefrontBlockRoot page={options.page ?? null}>
-        <StorefrontBlockBody presentation={presentation} />
+        <IslandBlock
+          presentation={presentation}
+          hosted={undefined === options.page?.props.ecommerceStorefront}
+          inertia={undefined !== options.page && null !== options.page}
+        />
       </StorefrontBlockRoot>,
     );
     roots.push({ element, root: island });

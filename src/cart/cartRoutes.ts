@@ -77,7 +77,7 @@ export function cartActionUrl(cartUrl: string, path: string): string {
  *
  * @returns The header.
  */
-function csrfHeaders(): Record<string, string> {
+export function csrfHeaders(): Record<string, string> {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
   if (undefined !== meta && '' !== meta) {

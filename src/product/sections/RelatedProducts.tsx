@@ -17,9 +17,10 @@ import {
   type StorefrontRelatedProducts,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Button, Card, Skeleton as Bone } from '@artisanpack-ui/react';
-import { Deferred, router } from '@inertiajs/react';
+import { Deferred } from '@inertiajs/react';
 import { useContext, useRef, useState, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../../internal/storefrontRouter';
 import { cartWriteOnly } from '../../cart/cartRoutes';
 import { ProductCard } from '../../components/ProductCard';
 import { StorefrontPageContext } from '../../internal/pageContext';
@@ -155,6 +156,7 @@ export function RelatedProductsRow({
   const product = page.props.product as { id?: number } | null | undefined;
   const list = useRef<HTMLUListElement>(null);
   const [pending, setPending] = useState<number | null>(null);
+  const visits = useStorefrontRouter();
   const headingId = `ec-related-${related.type}-${product?.id ?? 'cart'}`;
   const quickAddUrl =
     addToCartUrl ??
@@ -185,7 +187,7 @@ export function RelatedProductsRow({
       return;
     }
 
-    router.post(
+    visits.post(
       quickAddUrl,
       { product_id: card.id, quantity: 1 },
       {

@@ -31,6 +31,7 @@ import {
 } from '@artisanpack-ui/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../../internal/storefrontRouter';
 import { EmptyState } from '../../components/EmptyState';
 import { Field } from '../../components/Field';
 import { RatingInput } from '../../components/RatingInput';
@@ -90,6 +91,7 @@ export function Reviews({
 }: ReviewsProps): ReactElement {
   const { locale } = useStorefront();
   const { url } = useStorefrontPage();
+  const visits = useStorefrontRouter();
   const formId = `ec-review-form-${productId}`;
   const headingId = `ec-reviews-${productId}-heading`;
   const submitted = null !== reviewSubmitted;
@@ -113,6 +115,7 @@ export function Reviews({
         [pagination.pageName]: null,
       },
       reload,
+      visits,
     );
   };
 
@@ -312,7 +315,12 @@ export function Reviews({
                 summary
                 summaryLabel={__('Showing {from} to {to} of {total} reviews')}
                 onPageChange={(page) =>
-                  visitWithQuery(url, { [pagination.pageName]: 1 === page ? null : page }, reload)
+                  visitWithQuery(
+                    url,
+                    { [pagination.pageName]: 1 === page ? null : page },
+                    reload,
+                    visits,
+                  )
                 }
               />
             </>

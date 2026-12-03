@@ -11,6 +11,8 @@ import { formatMoney, type StorefrontMoney } from '@artisanpack-ui/ecommerce-sto
 import { router } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 
+import { useStorefrontRouter, type StorefrontRouter } from '../internal/storefrontRouter';
+
 import { isSameOrigin } from '../internal/sameOrigin';
 import { showResponseToasts } from '../toasts';
 import { useStorefrontPage } from '../useStorefront';
@@ -185,6 +187,7 @@ export function useStorefrontPost(bag: string): {
   processing: boolean;
 } {
   const [processing, setProcessing] = useState(false);
+  const visits = useStorefrontRouter();
 
   const post = useCallback(
     (
@@ -193,7 +196,7 @@ export function useStorefrontPost(bag: string): {
       only: string[] = PURCHASE_RELOAD,
       onSuccess?: () => void,
     ): void => {
-      router.post(url, data as never, {
+      visits.post(url, data, {
         errorBag: bag,
         only,
         preserveScroll: true,
@@ -204,14 +207,14 @@ export function useStorefrontPost(bag: string): {
           // A write that worked presents the purchase form again (see
           // PURCHASE_RELOAD); a failed one keeps the shopper's input.
           if (only === PURCHASE_RELOAD) {
-            router.reload({ only: PURCHASE_SUCCESS_RELOAD });
+            visits.reload({ only: PURCHASE_SUCCESS_RELOAD });
           }
 
           onSuccess?.();
         },
       });
     },
-    [bag],
+    [bag, visits],
   );
 
   return { post, processing };
@@ -226,11 +229,13 @@ export function useStorefrontPost(bag: string): {
  * @param currentUrl - The page's URL, as Inertia has it.
  * @param query - Parameters to set; null removes one.
  * @param only - The props to reload.
+ * @param visits - The router to visit with (a block's, from `useStorefrontRouter()`); Inertia's by default.
  */
 export function visitWithQuery(
   currentUrl: string,
   query: Record<string, string | number | null>,
   only: string[],
+  visits: StorefrontRouter = router as unknown as StorefrontRouter,
 ): void {
   const base = 'undefined' !== typeof window ? window.location.origin : 'http://localhost';
   const url = new URL(currentUrl, base);
@@ -243,7 +248,7 @@ export function visitWithQuery(
     }
   }
 
-  router.get(
+  visits.get(
     url.pathname + url.search + url.hash,
     {},
     {

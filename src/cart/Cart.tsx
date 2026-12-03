@@ -29,9 +29,9 @@ import {
   type StorefrontCartSection,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Badge, Button, Icon, Link } from '@artisanpack-ui/react';
-import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../internal/storefrontRouter';
 import { EmptyState } from '../components/EmptyState';
 import { Field } from '../components/Field';
 import { Money } from '../components/Money';
@@ -78,6 +78,7 @@ interface CartLineRowProps {
  */
 function CartLineRow({ line, cartUrl, error, removing, onRemove }: CartLineRowProps): ReactElement {
   const removeLabel = __('Remove :name', { name: line.name });
+  const visits = useStorefrontRouter();
 
   return (
     <li className="ec-cart-line ec-cart__line" data-cart-line={line.id}>
@@ -161,7 +162,7 @@ function CartLineRow({ line, cartUrl, error, removing, onRemove }: CartLineRowPr
             error={error}
             onCommit={(quantity) => {
               if (null !== cartUrl) {
-                router.patch(
+                visits.patch(
                   cartActionUrl(cartUrl, `lines/${line.id}`),
                   { quantity },
                   WRITE_OPTIONS,
@@ -205,6 +206,7 @@ function CouponForm({
   const [code, setCode] = useState('');
   const [applying, setApplying] = useState(false);
   const [removals, setRemovals] = useState(0);
+  const visits = useStorefrontRouter();
 
   // After a removal the chip (and its button, which had focus) is gone:
   // hand focus to the coupon field, once per removal, only when focus was lost.
@@ -230,7 +232,7 @@ function CouponForm({
     }
 
     setApplying(true);
-    router.post(
+    visits.post(
       cartActionUrl(cartUrl, 'coupon'),
       { code },
       {
@@ -246,7 +248,7 @@ function CouponForm({
       return;
     }
 
-    router.delete(cartActionUrl(cartUrl, 'coupon'), {
+    visits.delete(cartActionUrl(cartUrl, 'coupon'), {
       ...WRITE_OPTIONS,
       data: { code: applied },
       onSuccess: () => setRemovals((count) => count + 1),
@@ -343,6 +345,7 @@ export function Cart({
   const root = useRef<HTMLDivElement>(null);
   const [removing, setRemoving] = useState<number | null>(null);
   const [undoing, setUndoing] = useState(false);
+  const visits = useStorefrontRouter();
   const [quoteAnnouncement, setQuoteAnnouncement] = useState<{
     message: string;
     for: unknown;
@@ -369,7 +372,7 @@ export function Cart({
     }
 
     setRemoving(line.id);
-    router.delete(cartActionUrl(cartUrl, `lines/${line.id}`), {
+    visits.delete(cartActionUrl(cartUrl, `lines/${line.id}`), {
       ...WRITE_OPTIONS,
       onFinish: () => setRemoving(null),
     });
@@ -381,7 +384,7 @@ export function Cart({
     }
 
     setUndoing(true);
-    router.post(
+    visits.post(
       cartActionUrl(cartUrl, 'undo'),
       {},
       { ...WRITE_OPTIONS, onFinish: () => setUndoing(false) },

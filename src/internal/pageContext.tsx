@@ -33,3 +33,31 @@ export interface StorefrontPageSnapshot {
  * @internal
  */
 export const StorefrontPageContext = createContext<StorefrontPageSnapshot | null>(null);
+
+/**
+ * A commerce block drawn on a page the storefront didn't render: a CMS
+ * page Inertia draws (`inertia`), or an island in a plain page (no
+ * Inertia). The block's requests can't reload the storefront page's props
+ * there, so the block fetches its own props again from the `blocks.props`
+ * route instead.
+ *
+ * @internal
+ */
+export interface StorefrontBlockHost {
+  /** Inertia drew the page the block sits on. */
+  inertia: boolean;
+  /**
+   * Fetches the block's props again. With a URL, its query (a filter, a
+   * review page) goes along, and becomes the block's URL.
+   */
+  refresh: (url?: string | null) => Promise<void>;
+  /** Puts errors an off-Inertia write got back into the page's `errors` (in a bag, if given). */
+  setErrors: (bag: string | null, errors: Record<string, string>) => void;
+}
+
+/**
+ * The block host in effect, or null on a storefront page.
+ *
+ * @internal
+ */
+export const StorefrontBlockHostContext = createContext<StorefrontBlockHost | null>(null);

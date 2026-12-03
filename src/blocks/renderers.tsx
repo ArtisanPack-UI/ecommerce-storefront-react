@@ -29,6 +29,7 @@ import { useEffect, useState, type ComponentType, type ReactElement } from 'reac
 
 import { isSameOrigin } from '../internal/sameOrigin';
 import { useStorefrontPage, useStorefrontTemplate } from '../useStorefront';
+import { StorefrontBlockHost } from './blockHost';
 import { StorefrontBlockRoot, storefrontBlockSettings } from './blockRoot';
 import { StorefrontBlock, storefrontBlockNames, storefrontBlockSlug } from './StorefrontBlock';
 import { BLOCK_CLIENT_ID_ATTRIBUTE } from './templates';
@@ -77,6 +78,7 @@ export function publicBlockAttributes(
  * @param name - The block's name.
  * @param attributes - The block's attributes.
  * @param productId - The page's product, for product blocks that follow the page.
+ * @param query - More query parameters the block reads (a listing's filters, a review page).
  * @returns The URL.
  */
 export function blockPropsUrl(
@@ -84,6 +86,7 @@ export function blockPropsUrl(
   name: string,
   attributes: Record<string, unknown>,
   productId: number | null = null,
+  query: Record<string, string> = {},
 ): string | null {
   if (null === endpoint) {
     return null;
@@ -95,13 +98,13 @@ export function blockPropsUrl(
     return null;
   }
 
-  const query = new URLSearchParams({ name, attributes: json });
+  const params = new URLSearchParams({ ...query, name, attributes: json });
 
   if (null !== productId && productId > 0) {
-    query.set('product', String(productId));
+    params.set('product', String(productId));
   }
 
-  return `${endpoint}${endpoint.includes('?') ? '&' : '?'}${query.toString()}`;
+  return `${endpoint}${endpoint.includes('?') ? '&' : '?'}${params.toString()}`;
 }
 
 /**
@@ -255,26 +258,35 @@ export function StorefrontBlockRenderer({
   attributes,
 }: StorefrontBlockRendererProps): ReactElement | null {
   const page = useStorefrontPage();
-  const block = <RenderedBlock name={name} attributes={attributes} />;
 
-  // A CMS page has no storefront props; give the block stand-ins.
+  // A CMS page has no storefront props: give the block stand-ins, and a
+  // host that fetches its props again after its requests.
   return undefined === page.props.ecommerceStorefront ? (
-    <StorefrontBlockRoot page={page}>{block}</StorefrontBlockRoot>
+    <StorefrontBlockRoot page={page}>
+      <RenderedBlock name={name} attributes={attributes} hosted />
+    </StorefrontBlockRoot>
   ) : (
-    block
+    <RenderedBlock name={name} attributes={attributes} />
   );
 }
 
 /**
  * The block, once the storefront props are in place.
  *
- * @param props - The block's name and attributes.
+ * @param props - The block's name and attributes, and whether it needs a host.
  * @returns The block.
  */
-function RenderedBlock({ name, attributes }: StorefrontBlockRendererProps): ReactElement | null {
+function RenderedBlock({
+  name,
+  attributes,
+  hosted = false,
+}: StorefrontBlockRendererProps & { hosted?: boolean }): ReactElement | null {
   const state = useBlockPresentation(name, attributes);
+  const [refreshed, setRefreshed] = useState<StorefrontBlockPresentation | null | undefined>(
+    undefined,
+  );
 
-  if ('loading' === state.status) {
+  if ('loading' === state.status && undefined === refreshed) {
     return (
       <div
         className="ec-commerce-block"
@@ -284,7 +296,18 @@ function RenderedBlock({ name, attributes }: StorefrontBlockRendererProps): Reac
     );
   }
 
-  return 'ready' === state.status ? <StorefrontBlock presentation={state.presentation} /> : null;
+  const presentation =
+    undefined !== refreshed ? refreshed : 'ready' === state.status ? state.presentation : null;
+
+  if (!hosted) {
+    return 'error' === state.status ? null : <StorefrontBlock presentation={presentation} />;
+  }
+
+  return (
+    <StorefrontBlockHost name={name} attributes={attributes} inertia onPresentation={setRefreshed}>
+      <StorefrontBlock presentation={presentation} />
+    </StorefrontBlockHost>
+  );
 }
 
 /**
