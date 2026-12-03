@@ -123,10 +123,10 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 export function SlimCartDrawer(): ReactElement {
   useRegisterCartDrawer();
 
-  const { open, setOpen } = useCartDrawer();
+  const { open, setOpen, opener } = useCartDrawer();
   const cart = useStorefrontCart();
   const [tried, setTried] = useState(false);
-  const opener = useRef<HTMLElement | null>(null);
+  const focusedBefore = useRef<HTMLElement | null>(null);
 
   const load = useCallback(() => {
     setTried(false);
@@ -139,15 +139,27 @@ export function SlimCartDrawer(): ReactElement {
     }
   }, [open, cart, load]);
 
-  // Return focus to whatever opened the drawer (a header button) when it closes.
+  // Return focus when the drawer closes: to the button that opened it with
+  // openFrom(), or else to what had focus when it opened (from the server).
   useEffect(() => {
     if (open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    } else {
-      opener.current?.focus();
-      opener.current = null;
+      const active = document.activeElement;
+      const inDrawer = document.getElementById(CART_DRAWER_CONTENT_ID)?.contains(active) ?? false;
+
+      focusedBefore.current = active instanceof HTMLElement && !inDrawer ? active : null;
+
+      return;
     }
-  }, [open]);
+
+    const target = opener.current ?? focusedBefore.current;
+
+    opener.current = null;
+    focusedBefore.current = null;
+
+    if (null !== target && target.isConnected) {
+      target.focus();
+    }
+  }, [open, opener]);
 
   return (
     <Drawer
@@ -175,7 +187,7 @@ export function SlimCartDrawer(): ReactElement {
 }
 ```
 
-The design system's `Drawer` is a modal dialog: it traps focus while open and closes on Escape, the backdrop or its close button. A drawer opened through `open` rather than its own trigger doesn't know which control opened it, so the example returns focus itself when it closes. Give it `CART_DRAWER_CONTENT_ID`, the id the header's cart buttons point `aria-controls` at.
+The design system's `Drawer` is a modal dialog: it traps focus while open and closes on Escape, the backdrop or its close button. A drawer opened through `open` rather than its own trigger doesn't know which control opened it, so the example returns focus itself when it closes: to the `opener` that header buttons record with `openFrom()`, or, for a drawer the server opened, to whatever had focus before it opened. Give it `CART_DRAWER_CONTENT_ID`, the id the header's cart buttons point `aria-controls` at.
 
 A failed reload leaves `cart` empty and changes neither `open` nor `cart`, so the effect won't ask again by itself. `onFinish` runs after any reload, so a cart that's still missing then means it failed, and the drawer offers to try again.
 
