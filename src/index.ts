@@ -120,3 +120,48 @@ export type { ListingQuery } from './catalog/listingState';
 export { useQuickAdd } from './catalog/useQuickAdd';
 export type { QuickAdd } from './catalog/useQuickAdd';
 export { suggestionsUrl } from './search/HeaderSearch';
+// Product page (#4)
+export { AddToCart } from './product/AddToCart';
+export type { AddToCartProps } from './product/AddToCart';
+export { PurchaseFormContext, usePurchaseFormContext } from './product/PurchaseFormContext';
+export type { PurchaseFormContextValue } from './product/PurchaseFormContext';
+export {
+  PURCHASE_ERROR_BAG,
+  PURCHASE_RELOAD,
+  REVIEW_ERROR_BAG,
+  linePrice,
+  requestJson,
+  useErrorBag,
+  useStorefrontPost,
+  visitWithQuery,
+} from './product/support';
+export { registerProductBuiltIns } from './product/builtIns';
+export { StorefrontSections } from './product/StorefrontSections';
+export type { StorefrontSectionsProps } from './product/StorefrontSections';
+export { CORE_PRODUCT_FORMS, registerProductForms } from './product/forms/registerProductForms';
+export { SimpleForm } from './product/forms/SimpleForm';
+export { VARIANT_RELOAD, VariableForm } from './product/forms/VariableForm';
+export { GroupedForm, groupedSummary } from './product/forms/GroupedForm';
+export { BundledForm } from './product/forms/BundledForm';
+export { DigitalForm } from './product/forms/DigitalForm';
+export { OptionsForm, optionValue, withOptionValue } from './product/forms/OptionsForm';
+export { REVIEW_RATING_QUERY, Reviews } from './product/sections/Reviews';
+export type { ReviewsProps } from './product/sections/Reviews';
+export {
+  RelatedProducts,
+  RelatedProductsPlaceholder,
+  RelatedProductsRow,
+  relatedHeading,
+} from './product/sections/RelatedProducts';
+export type {
+  RelatedProductsPlaceholderProps,
+  RelatedProductsProps,
+  RelatedProductsRowProps,
+} from './product/sections/RelatedProducts';
+export { RecentlyViewed, RecentlyViewedPlaceholder } from './product/sections/RecentlyViewed';
+export type {
+  RecentlyViewedPlaceholderProps,
+  RecentlyViewedProps,
+} from './product/sections/RecentlyViewed';
+export { SoldOutNotice } from './product/sections/SoldOutNotice';
+export { registerProductSections } from './product/sections/registerProductSections';
