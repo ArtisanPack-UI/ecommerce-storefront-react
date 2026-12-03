@@ -347,8 +347,20 @@ export function StorefrontLayout({
     list.forEach((toast) => showStorefrontToast(toast));
   }, [shared.toasts]);
 
+  const skipLink = useRef<HTMLAnchorElement>(null);
+
   useEffect(() => {
     document.body.classList.add('ec-storefront');
+
+    // In Livewire the header, content and footer are children of
+    // body.ec-storefront, the flex column that keeps the footer at the
+    // bottom. Here Inertia's root element sits between them, so take it out
+    // of the box tree.
+    const root = skipLink.current?.parentElement;
+
+    if (null !== root && undefined !== root && document.body !== root) {
+      root.style.display = 'contents';
+    }
 
     if (checkout) {
       document.body.setAttribute('data-storefront-chrome', 'checkout');
@@ -361,6 +373,7 @@ export function StorefrontLayout({
     <CartDrawerProvider openRequested={shared.cart.open}>
       <StorefrontHead />
       <a
+        ref={skipLink}
         href="#ecommerce-storefront-content"
         className="apui-button ec-skip-link"
         data-variant="solid"
@@ -393,23 +406,29 @@ export function StorefrontLayout({
 /**
  * The persistent layout pages assign: `Page.layout = storefrontLayout`.
  *
+ * An arrow function on purpose: Inertia 3 treats a layout with a
+ * `prototype` (any `function` declaration) as a layout component and
+ * passes it the page props, while a one-argument arrow function is called
+ * with the page element, as Inertia 2 always does.
+ *
  * @since 1.0.0
  *
  * @param page - The page element.
  * @returns The page in the storefront layout.
  */
-export function storefrontLayout(page: ReactNode): ReactElement {
-  return <StorefrontLayout>{page}</StorefrontLayout>;
-}
+export const storefrontLayout = (page: ReactNode): ReactElement => (
+  <StorefrontLayout>{page}</StorefrontLayout>
+);
 
 /**
- * The checkout's persistent layout: the slim secure header, no footer.
+ * The checkout's persistent layout: the slim secure header, no footer. An
+ * arrow function for the reason given on {@link storefrontLayout}.
  *
  * @since 1.0.0
  *
  * @param page - The page element.
  * @returns The page in the checkout layout.
  */
-export function checkoutLayout(page: ReactNode): ReactElement {
-  return <StorefrontLayout chrome="checkout">{page}</StorefrontLayout>;
-}
+export const checkoutLayout = (page: ReactNode): ReactElement => (
+  <StorefrontLayout chrome="checkout">{page}</StorefrontLayout>
+);

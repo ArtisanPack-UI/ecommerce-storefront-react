@@ -10,7 +10,26 @@ import { renderWithPage } from '../support/render';
 
 afterEach(() => removeAllFilters(HOOKS.toast));
 
+describe('storefrontLayout and checkoutLayout', () => {
+  // Inertia 3 calls a one-argument function without a prototype with the
+  // page element, and treats anything else as a layout component that gets
+  // the page props as its argument.
+  it.each([
+    ['storefrontLayout', storefrontLayout],
+    ['checkoutLayout', checkoutLayout],
+  ])('%s is a render function Inertia 2 and 3 call with the page', (_name, layout) => {
+    expect(layout).toHaveLength(1);
+    expect(layout.prototype).toBeUndefined();
+  });
+});
+
 describe('StorefrontLayout', () => {
+  it("takes Inertia's root element out of the box tree, as in Livewire's body", () => {
+    const { container } = renderWithPage(storefrontLayout(<p>Page</p>));
+
+    expect(container).toHaveStyle({ display: 'contents' });
+  });
+
   it('starts with "Skip to content", aimed at the content', () => {
     renderWithPage(storefrontLayout(<p>Page</p>));
     const skip = screen.getByRole('link', { name: 'Skip to content' });
