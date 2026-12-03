@@ -313,11 +313,12 @@ export {
 export type { BlockPresentationState, StorefrontBlockRendererProps } from './blocks/renderers';
 export {
   BLOCK_ISLAND_HYDRATED,
+  BLOCK_ISLAND_NAME,
   BLOCK_ISLAND_SELECTOR,
   hydrateStorefrontBlocks,
   readBlockIsland,
 } from './blocks/islands';
-export type { HydrateStorefrontBlocksOptions } from './blocks/islands';
+export type { HydrateStorefrontBlocksOptions, StorefrontBlockIsland } from './blocks/islands';
 export {
   BLOCK_CLIENT_ID_ATTRIBUTE,
   StorefrontTemplateContent,

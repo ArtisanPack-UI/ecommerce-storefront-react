@@ -12,6 +12,7 @@ import {
   pageProps,
   presentation,
 } from '../../fixtures';
+import { configureStorefrontBlocks, resetStorefrontBlockSettings } from './blockRoot';
 import { hydrateStorefrontBlocks } from './islands';
 import { StorefrontBlock } from './StorefrontBlock';
 
@@ -95,7 +96,7 @@ export const NothingToShow: Story = {
   render: () => <StorefrontBlock presentation={null} />,
 };
 
-/** The server's island markup, hydrated on mount. */
+/** The server's island markup, hydrated on mount with props from a stand-in `blocks.props`. */
 function Island(): ReactElement {
   const root = useRef<HTMLDivElement>(null);
 
@@ -115,7 +116,27 @@ function Island(): ReactElement {
         '&quot;',
       )}" data-ec-block-interactive><div class="ec-commerce-block__fallback" data-ec-block-fallback><h2 class="ec-commerce-block__heading">Featured</h2></div></div>`;
 
-    return hydrateStorefrontBlocks(element);
+    // The island's props come from the `blocks.props` route: answer it here.
+    const realFetch = window.fetch;
+
+    window.fetch = async (input, init) =>
+      String(input).startsWith('/shop/blocks/props')
+        ? new Response(
+            JSON.stringify({
+              block: presentation('artisanpack-commerce/product-grid', { interactive: true }),
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        : realFetch(input, init);
+    configureStorefrontBlocks({ storefrontUrl: '/shop' });
+
+    const dispose = hydrateStorefrontBlocks(element);
+
+    return () => {
+      dispose();
+      window.fetch = realFetch;
+      resetStorefrontBlockSettings();
+    };
   }, []);
 
   return <div ref={root} />;

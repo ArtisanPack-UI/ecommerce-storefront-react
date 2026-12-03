@@ -58,13 +58,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Hydrates the islands on the page, and waits for their props. */
+async function hydrate(): Promise<void> {
+  await act(async () => {
+    dispose = hydrateStorefrontBlocks();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 describe('an island on a page without Inertia', () => {
   it('quick adds with a JSON request, then fetches the block again', async () => {
+    let answers = 0;
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
 
       if (url.startsWith('/shop/blocks/props')) {
-        return blockAnswer(GRID, { ...grid, heading: 'Featured, refreshed' });
+        return blockAnswer(GRID, {
+          ...grid,
+          heading: 0 === answers++ ? 'Featured' : 'Featured, refreshed',
+        });
       }
 
       return new Response(null, { status: 200 });
@@ -72,47 +84,45 @@ describe('an island on a page without Inertia', () => {
     const post = vi.spyOn(router, 'post');
 
     document.body.innerHTML = island(GRID, grid);
-    act(() => {
-      dispose = hydrateStorefrontBlocks();
-    });
+    await hydrate();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add to cart: Linen shirt' }));
 
     await screen.findByRole('region', { name: 'Featured, refreshed' });
     expect(post).not.toHaveBeenCalled();
 
-    const [url, init] = fetch.mock.calls[0]!;
+    const [url, init] = fetch.mock.calls[1]!;
 
     expect(url).toBe('/shop/cart/add');
     expect(init).toMatchObject({ method: 'POST', redirect: 'manual' });
     expect(JSON.parse(String(init!.body))).toMatchObject({ product_id: 1 });
     expect((init!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('csrf-123');
-    expect(String(fetch.mock.calls[1]![0])).toContain(`name=${encodeURIComponent(GRID)}`);
+    expect(String(fetch.mock.calls[2]![0])).toContain(`name=${encodeURIComponent(GRID)}`);
   });
 
   it('shows the validation errors a write gets back, and spoofs the method', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({ message: 'Invalid.', errors: { code: ['That code has expired.'] } }),
-        {
-          status: 422,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      ),
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).startsWith('/shop/blocks/props')
+        ? blockAnswer(CART, blockProps[CART])
+        : new Response(
+            JSON.stringify({ message: 'Invalid.', errors: { code: ['That code has expired.'] } }),
+            {
+              status: 422,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
     );
 
     document.body.innerHTML = island(CART, blockProps[CART]);
-    act(() => {
-      dispose = hydrateStorefrontBlocks();
-    });
+    await hydrate();
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Coupon code' }), 'OLD10');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(await screen.findByText('That code has expired.')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/shop/cart/coupon', expect.anything());
-    // Only the write went out: a refused write fetches nothing again.
-    expect(fetch).toHaveBeenCalledTimes(1);
+    // The props, then the write: a refused write fetches nothing again.
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('filters reviews by fetching the block with the filter', async () => {
@@ -122,16 +132,14 @@ describe('an island on a page without Inertia', () => {
     const get = vi.spyOn(router, 'get');
 
     document.body.innerHTML = island(REVIEWS, blockProps[REVIEWS]);
-    act(() => {
-      dispose = hydrateStorefrontBlocks();
-    });
+    await hydrate();
 
     await userEvent.click(screen.getByRole('button', { name: /5 stars: 7 reviews/ }));
 
-    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(get).not.toHaveBeenCalled();
 
-    const url = new URL(String(fetch.mock.calls[0]![0]), 'http://localhost');
+    const url = new URL(String(fetch.mock.calls[1]![0]), 'http://localhost');
 
     expect(url.pathname).toBe('/shop/blocks/props');
     expect(url.searchParams.get('name')).toBe(REVIEWS);
