@@ -95,3 +95,28 @@ export type { StockStatusProps } from './components/StockStatus';
 export { Swatches } from './components/Swatches';
 export type { SwatchesProps } from './components/Swatches';
 export { Toaster } from './components/Toaster';
+
+// Catalog and search (#3)
+export { CatalogFilters, priceRangeFor } from './catalog/CatalogFilters';
+export type { CatalogFiltersProps } from './catalog/CatalogFilters';
+export { CatalogListing } from './catalog/CatalogListing';
+export type { CatalogListingProps } from './catalog/CatalogListing';
+export { ProductGrid } from './catalog/ProductGrid';
+export type { ProductGridProps } from './catalog/ProductGrid';
+export { StorefrontBreadcrumbs } from './catalog/StorefrontBreadcrumbs';
+export type { StorefrontBreadcrumbsProps } from './catalog/StorefrontBreadcrumbs';
+export {
+  buildQuery,
+  choiceValue,
+  listingUrl,
+  optionValues,
+  toggleValue,
+  withChoice,
+  withOption,
+  withPrice,
+  withToggle,
+} from './catalog/listingState';
+export type { ListingQuery } from './catalog/listingState';
+export { useQuickAdd } from './catalog/useQuickAdd';
+export type { QuickAdd } from './catalog/useQuickAdd';
+export { suggestionsUrl } from './search/HeaderSearch';

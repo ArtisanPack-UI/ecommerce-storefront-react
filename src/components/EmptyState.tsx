@@ -9,7 +9,7 @@
 
 import type { StorefrontEmptyStateProps } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Card, EmptyState as ApuiEmptyState } from '@artisanpack-ui/react';
-import type { ReactElement, ReactNode } from 'react';
+import type { HTMLAttributes, ReactElement, ReactNode } from 'react';
 
 import { cx, filled } from '../internal/classes';
 
@@ -18,7 +18,8 @@ import { cx, filled } from '../internal/classes';
  *
  * @since 1.0.0
  */
-export interface EmptyStateProps extends StorefrontEmptyStateProps {
+export interface EmptyStateProps
+  extends StorefrontEmptyStateProps, Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   /** Actions under the description, such as a "Continue shopping" button. */
   children?: ReactNode;
   className?: string;
@@ -42,9 +43,12 @@ export function EmptyState({
   live = false,
   children,
   className,
+  ...rest
 }: EmptyStateProps): ReactElement {
+  // Other attributes (`data-empty-reason`) go on the empty state, as Livewire's do.
   const body = (
     <ApuiEmptyState
+      {...rest}
       className={cx('ec-empty-state', className)}
       role={live ? 'status' : undefined}
       data-empty-state=""

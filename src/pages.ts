@@ -19,4 +19,7 @@ import type { StorefrontPageComponent } from './page';
  */
 export const PAGES: Record<string, PageLoader<StorefrontPageComponent>> = {
   'Catalog/Index': () => import('./pages/Catalog/Index'),
+  'Catalog/CategoryShow': () => import('./pages/Catalog/CategoryShow'),
+  'Catalog/TagShow': () => import('./pages/Catalog/TagShow'),
+  'Search/Index': () => import('./pages/Search/Index'),
 };

@@ -14,10 +14,10 @@ describe('SearchBox', () => {
     expect(container.firstElementChild).toHaveClass('ec-search-box', 'ec-header-search');
     expect(form).toHaveAttribute('action', 'https://shop.test/shop/search');
     expect(form).toHaveAttribute('method', 'GET');
-    expect(screen.getByRole('searchbox', { name: 'Search products' })).toHaveAttribute(
+    expect(screen.getByRole('combobox', { name: 'Search products' })).toHaveAttribute(
       'id',
       'search-test',
     );
-    expect(screen.getByRole('searchbox')).toHaveAttribute('name', 'q');
+    expect(screen.getByRole('combobox')).toHaveAttribute('name', 'q');
   });
 });
