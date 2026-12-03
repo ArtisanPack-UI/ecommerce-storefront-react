@@ -4,6 +4,7 @@ import {
   HOOKS,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -95,7 +96,7 @@ describe('withStorefrontPage', () => {
   });
 
   it('keeps the page layout', () => {
-    const layout = (page: unknown) => page;
+    const layout = (page: ReactNode): ReactNode => page;
     const Page = Object.assign(() => <p>page</p>, { layout });
 
     expect(withStorefrontPage('EcommerceStorefront/Test', Page).layout).toBe(layout);
