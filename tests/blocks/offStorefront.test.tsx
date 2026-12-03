@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from '../../.storybook/inertia';
 import { blockProps, presentation } from '../../fixtures';
 import {
+  StorefrontBlock,
   StorefrontBlockRenderer,
   configureStorefrontBlocks,
   hydrateStorefrontBlocks,
@@ -141,14 +142,12 @@ describe('an island on a page without Inertia', () => {
 describe('a block on a CMS page Inertia draws', () => {
   it("writes with an Inertia visit that doesn't name storefront props, then fetches the block again", async () => {
     let answers = 0;
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () =>
-        blockAnswer(GRID, {
-          ...grid,
-          heading: 0 === answers++ ? 'Featured' : 'Featured, refreshed',
-        }),
-      );
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      blockAnswer(GRID, {
+        ...grid,
+        heading: 0 === answers++ ? 'Featured' : 'Featured, refreshed',
+      }),
+    );
     const visit = vi.spyOn(router, 'visit').mockImplementation(((
       _url: string,
       options: { onSuccess: () => void; onFinish?: () => void },
@@ -172,5 +171,58 @@ describe('a block on a CMS page Inertia draws', () => {
     expect(visit.mock.calls[0]![1]).not.toHaveProperty('only');
     await screen.findByRole('region', { name: 'Featured, refreshed' });
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the Recently Viewed block', () => {
+  it("shows its props, then the shopper's row as it is now from the route", async () => {
+    const RECENT = 'artisanpack-commerce/recently-viewed';
+    const row = blockProps[RECENT];
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ ...row, title: 'Viewed lately', products: row.products.slice(0, 1) }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    );
+
+    renderWithPage(
+      <StorefrontBlock
+        presentation={{
+          ...presentation(RECENT),
+          attributes: { limit: 6, columns: 3, heading: 'Viewed lately' },
+        }}
+      />,
+      { props: { product: { id: 7 } } },
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Viewed lately' }),
+    ).toBeInTheDocument();
+
+    const url = new URL(String(fetch.mock.calls[0]![0]), 'http://localhost');
+
+    expect(url.pathname).toMatch(/\/recently-viewed$/);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      product: '7',
+      limit: '6',
+      columns: '3',
+      heading: 'Viewed lately',
+    });
+  });
+
+  it('keeps its props when the route has nothing to give', async () => {
+    const RECENT = 'artisanpack-commerce/recently-viewed';
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 500 }));
+
+    renderWithPage(<StorefrontBlock presentation={presentation(RECENT)} />);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeInTheDocument();
   });
 });

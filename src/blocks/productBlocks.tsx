@@ -29,6 +29,7 @@ import { RecentlyViewed } from '../product/sections/RecentlyViewed';
 import { RelatedProductsRow } from '../product/sections/RelatedProducts';
 import { Reviews } from '../product/sections/Reviews';
 import { getRegistries } from '../registries';
+import { useStorefrontPage } from '../useStorefront';
 import { BlockPage } from './BlockPage';
 import type { StorefrontBlockComponentProps } from './types';
 
@@ -163,15 +164,42 @@ export function RelatedProductsBlock({
 }
 
 /**
- * The Recently Viewed block: the shopper's recently viewed products.
+ * A whole-number attribute, or null.
+ *
+ * @param value - The attribute.
+ * @returns The number.
+ */
+function numberAttribute(value: unknown): number | null {
+  return 'number' === typeof value && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/**
+ * The Recently Viewed block: the shopper's recently viewed products. It
+ * shows the row its props carry, then loads it again from the
+ * `recently-viewed` route with the block's settings, as the product page's
+ * section does, so a page restored from history (or a cached page) shows
+ * the shopper's history as it is now.
  *
  * @since 1.0.0
  *
- * @param props - The row.
+ * @param props - The row, and the block's limit, columns and heading.
  * @returns The row.
  */
 export function RecentlyViewedBlock({
   props,
+  attributes,
 }: StorefrontBlockComponentProps<StorefrontRecentlyViewed>): ReactElement {
-  return <RecentlyViewed data={props} />;
+  const product = useStorefrontPage().props.product as { id?: unknown } | null | undefined;
+  const heading = attributes.heading;
+
+  return (
+    <RecentlyViewed
+      data={props}
+      refresh
+      productId={'number' === typeof product?.id ? product.id : null}
+      limit={numberAttribute(attributes.limit)}
+      columns={numberAttribute(attributes.columns)}
+      heading={'string' === typeof heading && '' !== heading.trim() ? heading : null}
+    />
+  );
 }
