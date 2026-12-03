@@ -130,7 +130,9 @@ export function VariableForm(props: StorefrontVariableFormProps): ReactElement {
 
     const next = redraw.props as StorefrontVariableFormProps;
 
-    setForm(next);
+    // A redraw never brings back a stepper the form was given without (an
+    // Add to Cart block that hides it).
+    setForm({ ...next, showQuantity: props.showQuantity && next.showQuantity });
 
     if (null !== productUrl && next.variantId !== variantId) {
       visits.get(productUrl, null === next.variantId ? {} : { variant: next.variantId }, {

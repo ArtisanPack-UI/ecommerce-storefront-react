@@ -48,26 +48,26 @@ import ReactDOMServer from 'react-dom/server';
 createServer((page) =>
   createInertiaApp({
     page,
-    render: ReactDOMServer.renderToString,
-    resolve: (name) => resolveEcommerceStorefrontPage(name),
-    setup: ({ App, props }) => {
+    render: (app) => {
       loadPageTranslations(page);
 
-      return <App {...props} />;
+      return ReactDOMServer.renderToString(app);
     },
+    resolve: (name) => resolveEcommerceStorefrontPage(name),
+    setup: ({ App, props }) => <App {...props} />,
   }),
 );
 ```
 
 It imports no stylesheet: the browser loads the styles from the client entry.
 
-### Load translations in `setup`
+### Load translations in `render`
 
 The SSR server has no document, so `loadTranslations()` can't read the translations element. Instead, a page the SSR server may render carries its locale's strings in the `ecommerceStorefront.translations` prop, and [`loadPageTranslations(page)`](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/reference/typescript#loadpagetranslations) reads them from there.
 
-Call it inside `setup`, right before the page renders. One SSR process renders many requests in many locales, one after another. Loading each page's strings just before it renders keeps one shopper's page from rendering in another shopper's language, and a page with no translations falls back to English rather than keeping the last page's.
+Call it inside `render`, right before `renderToString()`, not in `setup`. One SSR process renders many requests in many locales, and `-core` keeps one set of translations per process. Inertia awaits between `setup` and `render`, so another request could load its own language in that gap. `renderToString()` is synchronous, so nothing runs between loading a page's strings and rendering it, and a page with no translations falls back to English rather than keeping the last page's.
 
-If your app already has an SSR entry, resolve the storefront's pages in it with `isEcommerceStorefrontPage()`, as in [Combining it with your own pages](entry-and-resolver.md#combining-it-with-your-own-pages), and call `loadPageTranslations(page)` in its `setup`. It is harmless on your own pages.
+If your app already has an SSR entry, resolve the storefront's pages in it with `isEcommerceStorefrontPage()`, as in [Combining it with your own pages](entry-and-resolver.md#combining-it-with-your-own-pages), and call `loadPageTranslations(page)` in its `render`, right before `renderToString()`. It is harmless on your own pages.
 
 ## What the pages do on the server
 

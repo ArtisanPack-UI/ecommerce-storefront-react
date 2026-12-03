@@ -109,40 +109,74 @@ Outside the layout (a page with its own layout, or a block), you can render a dr
 
 ```tsx
 import { __, trans_choice } from '@artisanpack-ui/ecommerce-storefront-core';
-import { router } from '@inertiajs/react';
 import {
+  CART_DRAWER_CONTENT_ID,
   CART_DRAWER_ONLY,
   useCartDrawer,
   useRegisterCartDrawer,
   useStorefrontCart,
 } from '@artisanpack-ui/ecommerce-storefront-react';
-import { useEffect, type ReactElement } from 'react';
+import { Button, Drawer, Loading } from '@artisanpack-ui/react';
+import { router } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 
-export function SlimCartDrawer(): ReactElement | null {
+export function SlimCartDrawer(): ReactElement {
   useRegisterCartDrawer();
 
   const { open, setOpen } = useCartDrawer();
   const cart = useStorefrontCart();
+  const [tried, setTried] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const load = useCallback(() => {
+    setTried(false);
+    router.reload({ only: CART_DRAWER_ONLY, onFinish: () => setTried(true) });
+  }, []);
 
   useEffect(() => {
     if (open && null === cart) {
-      router.reload({ only: CART_DRAWER_ONLY });
+      load();
     }
-  }, [open, cart]);
+  }, [open, cart, load]);
 
-  if (!open || null === cart) {
-    return null;
-  }
+  // Return focus to whatever opened the drawer (a header button) when it closes.
+  useEffect(() => {
+    if (open) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    } else {
+      opener.current?.focus();
+      opener.current = null;
+    }
+  }, [open]);
 
   return (
-    <aside>
-      <p>{trans_choice(':count item|:count items', cart.count, { count: cart.count })}</p>
-      <button type="button" onClick={() => setOpen(false)}>
-        {__('Close')}
-      </button>
-    </aside>
+    <Drawer
+      id={CART_DRAWER_CONTENT_ID}
+      side="end"
+      title={__('Your cart')}
+      closeLabel={__('Close cart')}
+      open={open}
+      onOpenChange={setOpen}
+    >
+      {null !== cart ? (
+        <p>{trans_choice(':count item|:count items', cart.count, { count: cart.count })}</p>
+      ) : tried ? (
+        <div role="alert">
+          <p>{__("Your cart couldn't be loaded.")}</p>
+          <Button variant="outline" size="sm" onClick={load}>
+            {__('Try again')}
+          </Button>
+        </div>
+      ) : (
+        <Loading label={__('Loading your cart…')} />
+      )}
+    </Drawer>
   );
 }
 ```
+
+The design system's `Drawer` is a modal dialog: it traps focus while open and closes on Escape, the backdrop or its close button. A drawer opened through `open` rather than its own trigger doesn't know which control opened it, so the example returns focus itself when it closes. Give it `CART_DRAWER_CONTENT_ID`, the id the header's cart buttons point `aria-controls` at.
+
+A failed reload leaves `cart` empty and changes neither `open` nor `cart`, so the effect won't ask again by itself. `onFinish` runs after any reload, so a cart that's still missing then means it failed, and the drawer offers to try again.
 
 > **Note:** Two drawers on one page share the same open state, so both open together. Draw your own drawer only where `CartDrawer` isn't rendered.

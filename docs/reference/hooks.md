@@ -55,7 +55,7 @@ Filter. Applied to every storefront page's props each time the page renders, bef
 | `props` | `Record<string, unknown>` | The page's props. |
 | `pageName` | `string` | The page name, such as `EcommerceStorefront/Product/Show`. |
 
-**Returns:** The props, changed or not, as a plain object. Return a new object rather than changing the one you're given. A value that isn't a plain object (`null`, an array, a string) is ignored and the original props are used.
+**Returns:** The props, changed or not, as a plain object. Return a new object rather than changing the one you're given. `null`, an array or a value that isn't an object (a string, say) is ignored and the original props are used. Any other object, even a `Date` or a class instance, is used as the props.
 
 **Since:** 1.0.0
 

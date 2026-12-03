@@ -350,4 +350,6 @@ addAction(HOOKS.register, (registries) => {
     <a href={`/preorders/${productId}`}>Pre-order this item</a>
   ));
 });
-``` The server side is covered in [Product Page](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/extending/product-page#sold-out-notice) in the -inertia docs.
+```
+
+The server side is covered in [Product Page](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/extending/product-page#sold-out-notice) in the -inertia docs.

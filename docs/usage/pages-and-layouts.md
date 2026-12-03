@@ -109,7 +109,7 @@ Don't wrap pages you hand to a resolver's `fallback`: the resolver wraps them al
 
 ### Filtering props outside a page
 
-[`filterPageProps()`](../reference/functions.md#filterpageprops) applies the `ap.ecommerceStorefront.pageProps` filter to any props, with a page name. A filter that returns something other than a plain object is ignored and the original props are used, so a broken callback can't blank the page.
+[`filterPageProps()`](../reference/functions.md#filterpageprops) applies the `ap.ecommerceStorefront.pageProps` filter to any props, with a page name. When a filter returns `null`, an array or a value that isn't an object, it's ignored and the original props are used, so a broken callback can't blank the page. Any other object, even a `Date` or a class instance, is used as the props, so return a plain object.
 
 ```ts
 import { filterPageProps } from '@artisanpack-ui/ecommerce-storefront-react';

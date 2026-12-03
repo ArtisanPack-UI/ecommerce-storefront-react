@@ -12,7 +12,7 @@ The server side (where each key comes from, and the `ap.ecommerceStorefrontInert
 
 ## When registration happens
 
-The registries are created once per page load, the first time a storefront page renders:
+The registries are created once per page load, the first time anything looks them up: a storefront page, a commerce block or a call to `getRegistries()`:
 
 1. The page wrapper adds every built-in registration (`registerBuiltIns()`), whatever page the shopper starts on.
 2. The registries are created and the built-ins fill them.
@@ -21,11 +21,11 @@ The registries are created once per page load, the first time a storefront page 
 
 Because the built-ins are already in place when the action fires, a callback can replace, wrap or remove any of them, and the change sticks. Pages load on demand, so the built-ins can't wait for the page that draws them: a shopper who lands on the catalog would otherwise get the product page's built-ins after the action fired, and a removed section would come back.
 
-A commerce block drawn outside a storefront page adds the built-ins the same way before it looks anything up.
+A commerce block drawn outside a storefront page adds the built-ins the same way before it looks anything up, so it can be what creates the registries and fires the action.
 
 ## Where to register
 
-Add your callback before the first storefront page renders. Put it in a module and import that module at the top of every entry that renders storefront pages, the SSR entry too:
+Add your callback before anything creates the registries: the first storefront page, the first commerce block (`StorefrontBlock`, `hydrateStorefrontBlocks()`) or a call to `getRegistries()`. A callback added later never runs, because the action fires only once per page load. Put it in a module and import that module at the top of every entry that renders storefront pages or blocks, the SSR entry too:
 
 ```tsx
 // resources/js/ecommerce-storefront.tsx

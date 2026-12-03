@@ -93,7 +93,7 @@ function createEcommerceStorefrontResolver(
 ): (name: string) => Promise<StorefrontPageComponent>;
 ```
 
-Builds a page resolver of your own. Use it when you need a fallback for page names this package has no page for, for example while your app adds or replaces storefront pages.
+Builds a page resolver of your own. Use it when you need a fallback for page names this package has no page for, for example a page your app adds to the storefront. To replace one of the package's own pages, see [Replacing a built-in page](#replacing-a-built-in-page): the fallback never runs for a name the package has.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -147,6 +147,36 @@ createInertiaApp({
 ```
 
 > **Warning:** A page's `layout` must be a one-argument arrow function, like `storefrontLayout` and `checkoutLayout`. Inertia 3 treats a `function` declaration as a layout component and passes it the page's props instead of the page element. See [Troubleshooting](../troubleshooting.md#a-page-of-your-own-renders-without-the-storefront-layout-or-crashes).
+
+### Replacing a built-in page
+
+The resolver finds every name in `PAGES` itself, so a fallback can't replace `EcommerceStorefront/Product/Show` or any other built-in page. Look up your own replacements first, wrap them with [`withStorefrontPage()`](../reference/functions.md#withstorefrontpage) (the resolver only wraps the pages it returns), and send every other name to the storefront's resolver:
+
+```tsx
+import {
+  resolveEcommerceStorefrontPage,
+  storefrontLayout,
+  withStorefrontPage,
+  type StorefrontPageComponent,
+} from '@artisanpack-ui/ecommerce-storefront-react';
+import { createInertiaApp } from '@inertiajs/react';
+import { createRoot } from 'react-dom/client';
+
+import ProductPage from './storefront/Product/Show';
+
+ProductPage.layout ??= storefrontLayout;
+
+const replacements: Record<string, StorefrontPageComponent> = {
+  'EcommerceStorefront/Product/Show': withStorefrontPage('EcommerceStorefront/Product/Show', ProductPage),
+};
+
+createInertiaApp({
+  resolve: (name) => replacements[name] ?? resolveEcommerceStorefrontPage(name),
+  setup({ el, App, props }) {
+    createRoot(el).render(<App {...props} />);
+  },
+});
+```
 
 ## `PAGES`
 

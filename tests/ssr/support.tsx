@@ -72,13 +72,13 @@ export function inertiaPage(
 export async function serverRender(page: Page): Promise<ServerRender> {
   const result = await createInertiaApp({
     page,
-    render: renderToString,
-    resolve: (name: string) => resolveEcommerceStorefrontPage(name),
-    setup: ({ App, props }) => {
+    render: (app) => {
       loadPageTranslations(page);
 
-      return <App {...props} />;
+      return renderToString(app);
     },
+    resolve: (name: string) => resolveEcommerceStorefrontPage(name),
+    setup: ({ App, props }) => <App {...props} />,
   });
 
   return result as unknown as ServerRender;

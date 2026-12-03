@@ -105,28 +105,35 @@ A step or a typed value is sent [`QUANTITY_COMMIT_DELAY`](../reference/functions
 ### Example
 
 ```tsx
-import { Button } from '@artisanpack-ui/react';
+import type { StorefrontCartLine } from '@artisanpack-ui/ecommerce-storefront-core';
 import { LineControls, cartActionUrl } from '@artisanpack-ui/ecommerce-storefront-react';
+import { Button } from '@artisanpack-ui/react';
 import { router } from '@inertiajs/react';
 import type { ReactElement } from 'react';
 
-export function MyLineControls({ cartUrl }: { cartUrl: string }): ReactElement {
+export function MyLineControls({
+  cartUrl,
+  line,
+}: {
+  cartUrl: string;
+  line: StorefrontCartLine;
+}): ReactElement {
   return (
     <LineControls
-      id="my-line-4"
-      itemName="Linen shirt"
+      id={`my-line-${line.id}`}
+      itemName={line.name}
       size="sm"
-      quantity={2}
-      max={10}
+      quantity={line.quantity}
+      max={line.maxQuantity}
       error={null}
       onCommit={(quantity) =>
-        router.patch(cartActionUrl(cartUrl, 'lines/4'), { quantity }, { preserveScroll: true })
+        router.patch(cartActionUrl(cartUrl, `lines/${line.id}`), { quantity }, { preserveScroll: true })
       }
     >
       <Button
         variant="link"
         size="sm"
-        onClick={() => router.delete(cartActionUrl(cartUrl, 'lines/4'))}
+        onClick={() => router.delete(cartActionUrl(cartUrl, `lines/${line.id}`))}
       >
         Remove
       </Button>
@@ -134,6 +141,8 @@ export function MyLineControls({ cartUrl }: { cartUrl: string }): ReactElement {
   );
 }
 ```
+
+Pass the line's current `quantity` from the page's props, not a fixed number: `LineControls` compares each commit with it, so a stale value would skip a commit back to it.
 
 ## `OrderTotals`
 

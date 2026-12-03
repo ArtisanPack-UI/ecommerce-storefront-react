@@ -151,7 +151,7 @@ import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { expect, it } from 'vitest';
 
-import { sharedProps } from './fixtures';
+import { sharedProps } from '../fixtures';
 import { renderWithPage } from './support/render';
 
 function CartCount(): ReactElement {
@@ -272,7 +272,7 @@ The unit tests run with the stand-in and jsdom. Server rendering is tested separ
 
 | Export | What it does |
 | --- | --- |
-| `serverRender(page)` | Renders an Inertia page the way the SSR entry in [Server-Side Rendering](../installation/server-side-rendering.md#the-ssr-entry) does, calling `loadPageTranslations(page)` in `setup`, and returns `{ head, body }`: the head elements as strings and the body HTML. |
+| `serverRender(page)` | Renders an Inertia page the way the SSR entry in [Server-Side Rendering](../installation/server-side-rendering.md#the-ssr-entry) does, calling `loadPageTranslations(page)` in `render`, and returns `{ head, body }`: the head elements as strings and the body HTML. |
 | `inertiaPage(component, props, url?)` | Builds an Inertia page object, with `errors: {}` added to the props and `url` defaulting to `'/shop'`. |
 | `INERTIA_MAJOR` | The installed `@inertiajs/react` major version. |
 | `headElement(element)` | Turns an expected head element written with Inertia 3's `data-inertia` key into the installed version's form. Inertia 2 uses a bare `inertia` attribute instead. |
@@ -282,7 +282,7 @@ The unit tests run with the stand-in and jsdom. Server rendering is tested separ
 // tests/ssr/product.test.tsx
 import { expect, it } from 'vitest';
 
-import { pageProps, productShow } from '../fixtures';
+import { pageProps, productShow } from '../../fixtures';
 import { headElement, inertiaPage, serverRender } from './support';
 
 it('renders the product page on the server', async () => {

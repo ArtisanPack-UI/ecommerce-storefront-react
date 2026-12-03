@@ -186,21 +186,34 @@ import {
   usePaymentDriver,
   type StripePaymentProps,
 } from '@artisanpack-ui/ecommerce-storefront-react';
+import { Alert, Button } from '@artisanpack-ui/react';
 import { useState, type ReactElement } from 'react';
 
 export function MinimalStripe(props: StripePaymentProps): ReactElement {
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [driver] = useState(() =>
-    createStripePaymentElementDriver({ onReady: () => setReady(true), onLoadError: () => undefined }),
+    createStripePaymentElementDriver({
+      onReady: () => setReady(true),
+      onLoadError: (message) => setLoadError(message),
+    }),
   );
-  const { elementRef, pay, status } = usePaymentDriver(driver, props);
+  const { elementRef, pay, status, error } = usePaymentDriver(driver, props);
+  const message = loadError ?? error;
 
   return (
     <div>
       <div ref={elementRef} />
-      <button type="button" disabled={!ready || 'idle' !== status} onClick={() => void pay()}>
+
+      {null !== message ? <Alert color="error" role="alert" title={message} /> : null}
+
+      <Button
+        color="primary"
+        disabled={!ready || null !== loadError || 'idle' !== status}
+        onClick={() => void pay()}
+      >
         {__('Pay now')}
-      </button>
+      </Button>
     </div>
   );
 }

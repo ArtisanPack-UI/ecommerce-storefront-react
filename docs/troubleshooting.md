@@ -68,11 +68,11 @@ See [Pages and Layouts](usage/pages-and-layouts.md).
 **Cause:** One of these:
 
 - The entry doesn't call `loadTranslations()` before the first page renders.
-- With SSR, the SSR entry doesn't call `loadPageTranslations(page)` inside `setup`.
+- With SSR, the SSR entry doesn't call `loadPageTranslations(page)` inside `render`.
 - The string isn't in -inertia's catalog. `__()` and `trans_choice()` fall back to the English key without an error, so a string your own component translates, or a string from a newer version of this package, stays in English until -inertia's `lang/` files have the key.
 - The locale changed during an Inertia visit. The catalog only arrives with a full page load.
 
-**Fix:** Call `loadTranslations()` at the top of the client entry and `loadPageTranslations(page)` in the SSR entry's `setup` (see [Server-Side Rendering](installation/server-side-rendering.md)). Keep the packages on the same version. Add your own strings to the catalogs on the server. See [Localization](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/localization).
+**Fix:** Call `loadTranslations()` at the top of the client entry and `loadPageTranslations(page)` in the SSR entry's `render`, right before `renderToString()` (see [Server-Side Rendering](installation/server-side-rendering.md)). Keep the packages on the same version. Add your own strings to the catalogs on the server. See [Localization](https://docs.artisanpackui.dev/ecommerce-storefront-inertia/localization).
 
 ## React warns about a hydration mismatch
 
@@ -81,7 +81,7 @@ See [Pages and Layouts](usage/pages-and-layouts.md).
 - A component of yours reads `window`, `document`, `localStorage` or the current time while rendering.
 - The SSR entry loads translations once at the top of the file, so the server rendered another request's language.
 
-**Fix:** Read browser state in an effect, as the storefront's theme toggle does, and call `loadPageTranslations(page)` inside `setup`. See [What the pages do on the server](installation/server-side-rendering.md#what-the-pages-do-on-the-server).
+**Fix:** Read browser state in an effect, as the storefront's theme toggle does, and call `loadPageTranslations(page)` inside `render`. See [What the pages do on the server](installation/server-side-rendering.md#what-the-pages-do-on-the-server).
 
 ## A registration has no effect
 

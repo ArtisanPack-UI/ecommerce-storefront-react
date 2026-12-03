@@ -256,6 +256,28 @@ describe('VariableForm', () => {
     );
   });
 
+  it("doesn't bring back a stepper it was given without when it redraws", async () => {
+    const redrawn = variableForm({
+      selected: { '1': 11, '2': 21 },
+      variantId: 101,
+      canAdd: true,
+      blockedReason: null,
+      showQuantity: true,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ component: 'variable', props: redrawn }))),
+    );
+
+    renderForm(<VariableForm {...variableForm({ showQuantity: false })} />);
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Size/ }), '21');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add to cart/ })).toBeEnabled());
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+  });
+
   // The page presents the form from `?variant=` alone: reloading it after a
   // choice that leaves no full variant would empty the selection.
   it('keeps its redraw when a choice leaves no full variant', async () => {

@@ -197,7 +197,9 @@ export function OptionsForm(props: StorefrontOptionsFormProps): ReactElement {
         merged = withOptionValue(merged, name, optionValue(latestValues.current, name));
       }
 
-      setForm(redrawn);
+      // A redraw never brings back a stepper the form was given without (an
+      // Add to Cart block that hides it).
+      setForm({ ...redrawn, showQuantity: props.showQuantity && redrawn.showQuantity });
       setValues(merged);
     }
 

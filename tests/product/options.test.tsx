@@ -68,6 +68,24 @@ describe('OptionsForm', () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body)).options.wrap).toBe('paper');
   });
 
+  it("doesn't bring back a stepper it was given without when it redraws", async () => {
+    const redrawn = optionsForm({ quotedPrice: '$51.00', showQuantity: true });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ component: 'options', props: redrawn }))),
+    );
+    const { container } = renderOptions(optionsForm({ showQuantity: false }));
+
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Gift wrap/ }), 'paper');
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-quoted-price-value]')).toHaveTextContent('$51.00'),
+    );
+    expect(screen.queryByLabelText('Quantity')).toBeNull();
+  });
+
   it('keeps text typed while a redraw was on its way', async () => {
     let answer: (response: Response) => void = () => undefined;
     const fetch = vi.fn(
