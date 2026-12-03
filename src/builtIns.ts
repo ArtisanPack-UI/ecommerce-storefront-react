@@ -15,6 +15,8 @@
  */
 
 import { registerCartBuiltIns } from './cart/builtIns';
+// Checkout (#6)
+import { registerPaymentDrivers } from './checkout/payment/registerPaymentDrivers';
 import { registerHeaderActionBuiltIns } from './layout/headerActions';
 import { registerProductBuiltIns } from './product/builtIns';
 
@@ -27,4 +29,6 @@ export function registerBuiltIns(): void {
   registerHeaderActionBuiltIns();
   registerProductBuiltIns();
   registerCartBuiltIns();
+  // Checkout (#6)
+  registerPaymentDrivers();
 }

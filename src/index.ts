@@ -187,3 +187,46 @@ export type { OrderTotalsProps } from './cart/OrderTotals';
 export { ShippingEstimate } from './cart/ShippingEstimate';
 export type { ShippingEstimateProps } from './cart/ShippingEstimate';
 export { useFocusAfterChange } from './cart/useFocusAfterChange';
+// Checkout (#6)
+export { Checkout } from './checkout/Checkout';
+export type { CheckoutProps, CheckoutStepComponentProps } from './checkout/Checkout';
+export { CheckoutErrorSummary } from './checkout/CheckoutErrorSummary';
+export { CheckoutOrderSummary } from './checkout/CheckoutOrderSummary';
+export type { CheckoutOrderSummaryProps } from './checkout/CheckoutOrderSummary';
+export { CheckoutStepSummary } from './checkout/CheckoutStepSummary';
+export type { CheckoutStepSummaryProps } from './checkout/CheckoutStepSummary';
+export { Placement } from './checkout/Placement';
+export type { PlacementProps } from './checkout/Placement';
+export { addressLines, shipToLine } from './checkout/addressLines';
+export { requestStepFocus, stepUrl, useCheckout } from './checkout/checkoutState';
+export type {
+  CheckoutContextValue,
+  CheckoutPostCallbacks,
+  CheckoutPostMode,
+} from './checkout/checkoutState';
+export { AddressStep } from './checkout/steps/AddressStep';
+export { ContactStep } from './checkout/steps/ContactStep';
+export { PaymentStep } from './checkout/steps/PaymentStep';
+export { ReviewStep } from './checkout/steps/ReviewStep';
+export { ShippingStep } from './checkout/steps/ShippingStep';
+export { PaymentDriverHost } from './checkout/payment/PaymentDriverHost';
+export type { PaymentDriverHostProps } from './checkout/payment/PaymentDriverHost';
+export { RedirectPayment } from './checkout/payment/RedirectPayment';
+export { StripePayment } from './checkout/payment/StripePayment';
+export type { StripePaymentProps } from './checkout/payment/StripePayment';
+export {
+  CORE_PAYMENT_DRIVERS,
+  registerPaymentDrivers,
+} from './checkout/payment/registerPaymentDrivers';
+export {
+  createStripePaymentElementDriver,
+  stripeAppearance,
+} from './checkout/payment/stripeDriver';
+export type { StripeDriverCallbacks, StripeLoader } from './checkout/payment/stripeDriver';
+export { usePaymentDriver } from './checkout/payment/usePaymentDriver';
+export type {
+  PaymentDriverComponentProps,
+  PaymentDriverFailure,
+  PaymentDriverStatus,
+  UsePaymentDriver,
+} from './checkout/payment/usePaymentDriver';
