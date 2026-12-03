@@ -45,10 +45,11 @@ export function EmptyState({
   className,
   ...rest
 }: EmptyStateProps): ReactElement {
-  // Other attributes (`data-empty-reason`) go on the empty state, as Livewire's do.
+  // Other attributes (`data-empty-reason`, `data-cart-empty`) go on the
+  // outer element, the card when there is one, as Livewire's do.
   const body = (
     <ApuiEmptyState
-      {...rest}
+      {...(card ? {} : rest)}
       className={cx('ec-empty-state', className)}
       role={live ? 'status' : undefined}
       data-empty-state=""
@@ -62,7 +63,7 @@ export function EmptyState({
   );
 
   return card ? (
-    <Card className="ec-empty-state-card" data-empty-state-card="">
+    <Card {...rest} className="ec-empty-state-card" data-empty-state-card="">
       {body}
     </Card>
   ) : (

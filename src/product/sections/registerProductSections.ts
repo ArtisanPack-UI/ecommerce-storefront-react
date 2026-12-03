@@ -1,7 +1,7 @@
 /**
- * The built-in product sections and notices (`productSections`), and the
- * cart's built-in section (`cartSections`): the related-products row draws
- * the cart's cross-sells too.
+ * The built-in product sections and notices (`productSections`). The cart's
+ * cross-sells (`cartSections` `related-products`) register from
+ * `cart/builtIns.ts`, so they exist when the cart is the first page.
  *
  * @since 1.0.0
  */
@@ -14,7 +14,7 @@ import { SoldOutNotice } from './SoldOutNotice';
 
 /**
  * Registers `reviews`, `related-products`, `recently-viewed` and `sold-out`
- * in `productSections`, and `related-products` in `cartSections`.
+ * in `productSections`.
  *
  * @since 1.0.0
  *
@@ -25,5 +25,4 @@ export function registerProductSections(registries: ReactStorefrontRegistries): 
   registries.productSections.register('related-products', RelatedProducts, { position: 20 });
   registries.productSections.register('recently-viewed', RecentlyViewed, { position: 30 });
   registries.productSections.register('sold-out', SoldOutNotice, { position: 40 });
-  registries.cartSections.register('related-products', RelatedProducts, { position: 10 });
 }

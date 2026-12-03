@@ -165,3 +165,17 @@ export type {
 } from './product/sections/RecentlyViewed';
 export { SoldOutNotice } from './product/sections/SoldOutNotice';
 export { registerProductSections } from './product/sections/registerProductSections';
+// The cart page, drawer and merge prompt (#5)
+export { Cart } from './cart/Cart';
+export type { CartProps } from './cart/Cart';
+export { CART_DRAWER_CONTENT_ID } from './cart/CartDrawer';
+export { CART_DRAWER_ONLY, cartActionUrl, postJson } from './cart/cartRoutes';
+export type { JsonAnswer } from './cart/cartRoutes';
+export { LineControls, QUANTITY_COMMIT_DELAY } from './cart/LineControls';
+export type { LineControlsProps } from './cart/LineControls';
+export { MERGE_PRIMARY_ID } from './cart/MergePrompt';
+export { OrderTotals } from './cart/OrderTotals';
+export type { OrderTotalsProps } from './cart/OrderTotals';
+export { ShippingEstimate } from './cart/ShippingEstimate';
+export type { ShippingEstimateProps } from './cart/ShippingEstimate';
+export { useFocusAfterChange } from './cart/useFocusAfterChange';

@@ -2,8 +2,8 @@
  * The header's cart button: a link to the cart with the item count, which
  * opens the cart drawer instead when the page has one.
  *
- * Mirrors ecommerce-storefront-livewire's `Cart/HeaderButton`. #5 completes
- * the drawer behavior.
+ * Mirrors ecommerce-storefront-livewire's `Cart/HeaderButton`. Opening
+ * remembers the button, so the drawer hands focus back to it on close.
  *
  * @since 1.0.0
  */

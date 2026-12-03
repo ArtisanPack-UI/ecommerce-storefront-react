@@ -9,7 +9,6 @@ import type {
   StorefrontBundledFormProps,
   StorefrontDigitalFormProps,
   StorefrontGroupedFormProps,
-  StorefrontMoney,
   StorefrontOptionsFormProps,
   StorefrontProductReviews,
   StorefrontPurchaseFormBase,
@@ -20,22 +19,10 @@ import type {
 } from '@artisanpack-ui/ecommerce-storefront-core';
 
 import { galleryItems, image, prices, productCards, rating, stock } from './catalog';
+import { money } from './cart';
 import { SHOP } from './shared';
 
 export const PRODUCT_URL = `${SHOP}/products/linen-shirt`;
-
-export function money(amount: number, currency = 'USD'): StorefrontMoney {
-  const formatted = `$${(amount / 100).toFixed(2)}`;
-
-  return {
-    amount,
-    currency,
-    formatted,
-    magnitude: formatted,
-    negative: false,
-    equivalent: null,
-  };
-}
 
 /** The props every purchase form shares. */
 export function formBase(

@@ -289,7 +289,6 @@ describe('built-in registrations', () => {
     ]);
     expect(registries.productSections.has('reviews')).toBe(true);
     expect(registries.productSections.get('sold-out')?.component).toBe(SoldOutNotice);
-    expect(registries.cartSections.get('related-products')?.component).toBe(RelatedProducts);
   });
 
   it('draws the sold-out notice', () => {

@@ -23,4 +23,5 @@ export const PAGES: Record<string, PageLoader<StorefrontPageComponent>> = {
   'Catalog/TagShow': () => import('./pages/Catalog/TagShow'),
   'Search/Index': () => import('./pages/Search/Index'),
   'Product/Show': () => import('./pages/Product/Show'),
+  'Cart/Index': () => import('./pages/Cart/Index'),
 };
