@@ -35,7 +35,7 @@ import { PaymentDriverHost } from '../payment/PaymentDriverHost';
  * @returns The step.
  */
 export function PaymentStep(): ReactElement {
-  const { props, errors, post, processing } = useCheckout();
+  const { props, errors, post, processing, clearPaymentFailure } = useCheckout();
   const { payment, status, urls, summary } = props;
   const [gateway, setGateway] = useState(props.forms?.gateway ?? '');
   const total = summary?.totals?.total ?? null;
@@ -48,6 +48,10 @@ export function PaymentStep(): ReactElement {
   const gatewayError = errors.gateway ?? null;
 
   const choose = (key: string): void => {
+    if (key !== gateway) {
+      clearPaymentFailure();
+    }
+
     setGateway(key);
     post(urls.gateway, { gateway: key }, 'keep');
   };

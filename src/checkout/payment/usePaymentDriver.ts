@@ -21,14 +21,20 @@ import {
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 /**
- * A failure the checkout learned of (the server refused the payment). The
- * id changes with every failure, so the same message is shown again.
+ * A payment failure the checkout knows of. The id changes with every
+ * failure, so the same message is shown again.
  *
  * @since 1.0.0
  */
 export interface PaymentDriverFailure {
   id: number;
   message: string;
+  /**
+   * `server`: the server refused a confirmed payment (the default).
+   * `driver`: the driver's own failure, which it already showed; it comes
+   * back only so a remounted driver shows it again.
+   */
+  source?: 'driver' | 'server';
 }
 
 /**
@@ -45,7 +51,10 @@ export interface PaymentDriverComponentProps<TProps extends object = Record<stri
    * server. Resolves once the checkout has acted on it.
    */
   report: (result: PaymentDriverResult) => Promise<void>;
-  /** The latest failure the checkout learned of, or null. */
+  /**
+   * The latest failure the checkout knows of, or null. A driver that mounts
+   * with one shows its message.
+   */
   failure: PaymentDriverFailure | null;
 }
 
@@ -95,15 +104,18 @@ export function usePaymentDriver<TProps extends object>(
   const contextRef = useRef(context);
   const busy = useRef(false);
   const [status, setStatus] = useState<PaymentDriverStatus>('idle');
-  const [error, setErrorText] = useState<string | null>(null);
+  // A driver that remounts (a new payment session) shows the last failure.
+  const [error, setErrorText] = useState<string | null>(() => failure?.message ?? null);
   const [errorId, setErrorId] = useState(0);
-  const [seenFailure, setSeenFailure] = useState<PaymentDriverFailure | null>(null);
+  const [seenFailure, setSeenFailure] = useState<PaymentDriverFailure | null>(failure);
+  const refusal = null !== failure && 'driver' !== failure.source;
 
-  // A new failure from the checkout gives "Pay" back with its message.
+  // A new refusal from the server gives "Pay" back with its message; the
+  // driver's own failures were already shown by `pay()`.
   if (failure !== seenFailure) {
     setSeenFailure(failure);
 
-    if (null !== failure) {
+    if (refusal) {
       setStatus('idle');
       setErrorText(failure.message);
       setErrorId((id) => id + 1);
@@ -130,7 +142,7 @@ export function usePaymentDriver<TProps extends object>(
   }, [driver, showError]);
 
   useEffect(() => {
-    if (null === failure) {
+    if (null === failure || 'driver' === failure.source) {
       return;
     }
 

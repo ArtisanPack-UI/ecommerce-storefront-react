@@ -11,12 +11,11 @@ import {
   type StorefrontPaymentSetup,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { router } from '@inertiajs/react';
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, type ReactElement } from 'react';
 
 import { postJson } from '../../cart/cartRoutes';
 import { getRegistries } from '../../registries';
 import { useCheckout } from '../checkoutState';
-import type { PaymentDriverFailure } from './usePaymentDriver';
 
 /**
  * Props of {@link PaymentDriverHost}.
@@ -55,9 +54,8 @@ function isHttpUrl(url: string): boolean {
  * @returns The driver, or null when no component is registered for it.
  */
 export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): ReactElement | null {
-  const { props } = useCheckout();
+  const { props, paymentFailure, reportPaymentFailure, clearPaymentFailure } = useCheckout();
   const { urls } = props;
-  const [failure, setFailure] = useState<PaymentDriverFailure | null>(null);
 
   const stillPayable = useCallback(async (): Promise<boolean> => {
     if (null === urls.paymentPayable) {
@@ -86,6 +84,12 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
   const report = useCallback(
     (result: PaymentDriverResult): Promise<void> =>
       new Promise<void>((resolve) => {
+        if ('failed' === result.status) {
+          reportPaymentFailure(result.message, 'driver');
+        } else {
+          clearPaymentFailure();
+        }
+
         if ('redirect' === result.status) {
           if (isHttpUrl(result.url)) {
             window.location.assign(result.url);
@@ -119,13 +123,13 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
                 errors.gateway ?? errors.payment ?? Object.values(errors)[0],
               );
 
-              setFailure((previous) => ({ id: (previous?.id ?? 0) + 1, message }));
+              reportPaymentFailure(message, 'server');
             },
             onFinish: () => resolve(),
           },
         );
       }),
-    [token, urls.paymentConfirmed, urls.paymentFailed],
+    [token, urls.paymentConfirmed, urls.paymentFailed, reportPaymentFailure, clearPaymentFailure],
   );
 
   const Component = getRegistries().paymentDrivers.get(setup.component)?.component;
@@ -134,5 +138,5 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
     return null;
   }
 
-  return <Component context={context} report={report} failure={failure} />;
+  return <Component context={context} report={report} failure={paymentFailure} />;
 }

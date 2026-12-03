@@ -1,4 +1,5 @@
 import type {
+  PaymentDriver,
   PaymentDriverContext,
   PaymentDriverResult,
   RedirectPaymentDriverProps,
@@ -6,6 +7,7 @@ import type {
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { router } from '../../.storybook/inertia';
@@ -20,6 +22,7 @@ import {
   type PaymentDriverComponentProps,
   type PaymentDriverFailure,
   type StripeLoader,
+  usePaymentDriver,
 } from '../../src';
 import { renderWithPage } from '../support/render';
 
@@ -382,7 +385,11 @@ describe('PaymentDriverHost', () => {
       { reference: 'pi_123', token: 'token-abc' },
       expect.objectContaining({ preserveState: true }),
     );
-    expect(failure).toEqual({ id: 1, message: "Your payment couldn't be confirmed. Try again." });
+    expect(failure).toEqual({
+      id: 1,
+      message: "Your payment couldn't be confirmed. Try again.",
+      source: 'server',
+    });
   });
 
   it('reports a failed payment to the server', async () => {
@@ -412,6 +419,91 @@ describe('PaymentDriverHost', () => {
       {},
       expect.anything(),
     );
+  });
+
+  it("keeps a failed payment's message when the driver remounts for a new session", async () => {
+    let pay: (() => Promise<void>) | null = null;
+
+    function Probe(props: PaymentDriverComponentProps) {
+      const driver = useMemo<PaymentDriver>(
+        () => ({
+          mount: () => undefined,
+          confirm: async () => ({ status: 'failed', message: 'Your card was declined.' }),
+        }),
+        [],
+      );
+      const state = usePaymentDriver(driver, props);
+
+      pay = state.pay;
+
+      return <p data-payment-driver="probe">{state.error ?? 'no error'}</p>;
+    }
+
+    getRegistries().paymentDrivers.register('probe', Probe);
+    vi.spyOn(router, 'post').mockImplementation(((
+      _url: string,
+      _data: unknown,
+      options: { onFinish: () => void },
+    ) => options.onFinish()) as never);
+
+    const props = checkoutProps('payment');
+    const page = { props: { ecommerceStorefront: sharedProps(), errors: {} } };
+    const checkout = (reference: string) => (
+      <Checkout
+        {...props}
+        forms={{ ...props.forms!, gateway: 'stripe' }}
+        payment={{
+          ...props.payment,
+          setup: { ...stripeSetup, component: 'probe', reference },
+          token: 'token-abc',
+        }}
+      />
+    );
+    const { rerenderWithPage } = renderWithPage(checkout('pi_1'), page);
+
+    await act(async () => {
+      await pay!();
+    });
+
+    expect(screen.getByText('Your card was declined.')).toBeInTheDocument();
+
+    // The server set up a new session: the driver is re-keyed and remounts.
+    rerenderWithPage(checkout('pi_2'), page);
+
+    expect(screen.getByText('Your card was declined.')).toBeInTheDocument();
+  });
+
+  it('forgets a failed payment when the shopper picks another gateway', async () => {
+    const failures: (PaymentDriverFailure | null)[] = [];
+    const reports: Report[] = [];
+
+    function Probe({ report, failure }: PaymentDriverComponentProps) {
+      reports.push(report);
+      failures.push(failure);
+
+      return null;
+    }
+
+    getRegistries().paymentDrivers.register('probe', Probe);
+    vi.spyOn(router, 'post').mockImplementation(((
+      _url: string,
+      _data: unknown,
+      options: { onFinish?: () => void },
+    ) => options.onFinish?.()) as never);
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    await act(async () => {
+      await last(reports)({ status: 'failed', message: 'Declined.' });
+    });
+
+    expect(last(failures)).toEqual({ id: 1, message: 'Declined.', source: 'driver' });
+
+    // PayPal, then back to the card: the card's driver starts clean.
+    await userEvent.click(screen.getByRole('radio', { name: /PayPal/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Card/ }));
+
+    expect(last(failures)).toBeNull();
   });
 
   it('asks the server whether the session still pays for the order', async () => {

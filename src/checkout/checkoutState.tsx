@@ -17,6 +17,8 @@ import type {
 import { router } from '@inertiajs/react';
 import { createContext, useCallback, useContext, useState } from 'react';
 
+import type { PaymentDriverFailure } from './payment/usePaymentDriver';
+
 /**
  * The checkout's own props: the page's, plus whether it prints the
  * "Checkout" title (the page does; the Checkout Steps block may not).
@@ -62,6 +64,16 @@ export interface CheckoutContextValue {
   processing: string | null;
   /** Bumped by every failed submit, so the error summary is announced again. */
   errorRound: number;
+  /**
+   * The last payment failure, kept here rather than in the driver so it
+   * survives the driver remounting (a new payment session after a failed
+   * payment re-keys it). Cleared by a new attempt or another gateway.
+   */
+  paymentFailure: PaymentDriverFailure | null;
+  /** Records a payment failure: the driver's own, or the server's refusal. */
+  reportPaymentFailure: (message: string, source: 'driver' | 'server') => void;
+  /** Forgets the last payment failure. */
+  clearPaymentFailure: () => void;
 }
 
 /**
@@ -147,6 +159,7 @@ export function useCheckoutState(
 ): CheckoutContextValue {
   const [processing, setProcessing] = useState<string | null>(null);
   const [errorRound, setErrorRound] = useState(0);
+  const [paymentFailure, setPaymentFailure] = useState<PaymentDriverFailure | null>(null);
   const errors = { ...props.problems, ...pageErrors };
 
   const post = useCallback<CheckoutContextValue['post']>(
@@ -193,7 +206,23 @@ export function useCheckoutState(
     [props.urls],
   );
 
-  return { props, errors, post, goTo, processing, errorRound };
+  const reportPaymentFailure = useCallback((message: string, source: 'driver' | 'server') => {
+    setPaymentFailure((previous) => ({ id: (previous?.id ?? 0) + 1, message, source }));
+  }, []);
+
+  const clearPaymentFailure = useCallback(() => setPaymentFailure(null), []);
+
+  return {
+    props,
+    errors,
+    post,
+    goTo,
+    processing,
+    errorRound,
+    paymentFailure,
+    reportPaymentFailure,
+    clearPaymentFailure,
+  };
 }
 
 /**
