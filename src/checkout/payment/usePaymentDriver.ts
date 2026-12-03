@@ -86,6 +86,10 @@ export interface UsePaymentDriver {
 /**
  * Wraps a `PaymentDriver` for a React component.
  *
+ * A driver may add `report: false` to a failed result for a failure the
+ * shopper fixes in its own form (a validation error): it is shown, but not
+ * reported to the server.
+ *
  * Only a failure gives the shopper "Pay" back: after a confirmed payment
  * the checkout is placing the order, and a second press would confirm a
  * payment that has already gone through.
@@ -176,7 +180,12 @@ export function usePaymentDriver<TProps extends object>(
       busy.current = false;
       setStatus('idle');
       showError(message);
-      await report({ status: 'failed', message });
+
+      // A failure the driver flags `report: false` (the shopper's input, such
+      // as a card number the provider's form rejected) stays in the driver.
+      if (false !== (result as { report?: boolean }).report) {
+        await report({ status: 'failed', message });
+      }
 
       return;
     }

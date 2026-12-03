@@ -166,6 +166,31 @@ describe('StripePayment', () => {
     expect(pay).toHaveTextContent('Placing your order…');
   });
 
+  it('shows a validation error without telling the checkout, as Livewire does', async () => {
+    const fake = fakeStripe(async () => ({
+      error: { type: 'validation_error', message: 'Your card number is incomplete.' },
+    }));
+    const report = vi.fn<Report>(async () => undefined);
+    const { container } = renderWithPage(
+      <StripePayment
+        context={stripeContext()}
+        report={report}
+        failure={null}
+        loader={fake.loader}
+      />,
+    );
+    const pay = await screen.findByRole('button', { name: 'Pay now' });
+
+    await waitFor(() => expect(pay).toBeEnabled());
+    await userEvent.click(pay);
+
+    expect(container.querySelector('[data-stripe-error]')).toHaveTextContent(
+      'Your card number is incomplete.',
+    );
+    expect(report).not.toHaveBeenCalled();
+    expect(pay).toBeEnabled();
+  });
+
   it('shows a declined payment and gives "Pay now" back', async () => {
     const fake = fakeStripe(async () => ({
       error: { type: 'card_error', message: 'Your card was <b>declined</b>.' },

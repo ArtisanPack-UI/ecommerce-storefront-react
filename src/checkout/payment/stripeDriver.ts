@@ -295,7 +295,13 @@ export function createStripePaymentElementDriver(
       });
 
       if (undefined !== error) {
-        return { status: 'failed', message: paymentFailureMessage(error.message) };
+        // Stripe marks the form's own fields for a validation error; like
+        // Livewire, the checkout isn't told about those.
+        return {
+          status: 'failed',
+          message: paymentFailureMessage(error.message),
+          ...('validation_error' === error.type ? { report: false } : {}),
+        };
       }
 
       return { status: 'confirmed', reference: context.payment.reference };
