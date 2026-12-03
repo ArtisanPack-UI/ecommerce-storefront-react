@@ -601,9 +601,9 @@ describe('PaymentDriverHost', () => {
     vi.spyOn(router, 'post').mockImplementation(((
       _url: string,
       _data: unknown,
-      options: { onSuccess: () => void; onFinish: () => void },
+      options: { onSuccess: (page: { url: string }) => void; onFinish: () => void },
     ) => {
-      options.onSuccess();
+      options.onSuccess({ url: `${window.location.pathname}?step=payment` });
       options.onFinish();
     }) as never);
 
@@ -614,6 +614,30 @@ describe('PaymentDriverHost', () => {
     });
 
     expect(screen.getByText('idle: no error')).toBeInTheDocument();
+  });
+
+  it('keeps "Pay" busy once the order is placed, even before the checkout unmounts', async () => {
+    const handle = payingProbe({ status: 'confirmed', reference: 'pi_123' });
+
+    // Inertia 2 swaps the page without flushSync: the checkout is still
+    // mounted when onFinish runs, but the page Inertia swapped in is the
+    // confirmation.
+    vi.spyOn(router, 'post').mockImplementation(((
+      _url: string,
+      _data: unknown,
+      options: { onSuccess: (page: { url: string }) => void; onFinish: () => void },
+    ) => {
+      options.onSuccess({ url: '/shop/orders/42/confirmation' });
+      options.onFinish();
+    }) as never);
+
+    renderHost({ ...stripeSetup, gateway: 'stripe', component: 'probe' });
+
+    await act(async () => {
+      await handle.pay();
+    });
+
+    expect(screen.queryByText(/^idle:/)).not.toBeInTheDocument();
   });
 
   it('says so and gives "Pay" back when placing the order gets no answer', async () => {

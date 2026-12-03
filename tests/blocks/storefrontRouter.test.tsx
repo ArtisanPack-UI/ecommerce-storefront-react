@@ -169,14 +169,18 @@ describe('the block host', () => {
 
     renderHosted(false, onPresentation);
 
-    let older: Promise<void> = Promise.resolve();
+    let older: Promise<boolean> = Promise.resolve(true);
+    let newer = false;
 
     await act(async () => {
       older = host!.refresh('/shop?page=2');
-      await host!.refresh('/shop?page=3');
+      newer = await host!.refresh('/shop?page=3');
       answerFirst(blockAnswer('Older'));
       await older;
     });
+
+    await expect(older).resolves.toBe(false);
+    expect(newer).toBe(true);
 
     expect(onPresentation).toHaveBeenCalledOnce();
     expect(onPresentation.mock.calls[0]![0]).toMatchObject({ attributes: { heading: 'Newer' } });

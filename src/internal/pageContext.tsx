@@ -50,7 +50,7 @@ export interface StorefrontBlockHost {
    * Fetches the block's props again. With a URL, its query (a filter, a
    * review page) goes along, and becomes the block's URL.
    */
-  refresh: (url?: string | null) => Promise<void>;
+  refresh: (url?: string | null) => Promise<boolean>;
   /** Puts errors an off-Inertia write got back into the page's `errors` (in a bag, if given). */
   setErrors: (bag: string | null, errors: Record<string, string>) => void;
 }

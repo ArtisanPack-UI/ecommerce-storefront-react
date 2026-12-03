@@ -107,7 +107,13 @@ function refetch(
 ): void {
   options.onStart?.();
   void host.refresh(url).then(
-    () => {
+    (landed) => {
+      // A newer visit superseded this one: its own callbacks finish it,
+      // so a busy state lasts until the newest answer lands.
+      if (!landed) {
+        return;
+      }
+
       options.onSuccess?.();
       options.onFinish?.();
     },

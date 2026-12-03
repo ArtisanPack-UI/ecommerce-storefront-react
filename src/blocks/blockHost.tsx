@@ -111,8 +111,9 @@ export function StorefrontBlockHost({
   useEffect(() => () => pending.current?.abort(), []);
 
   // Only the newest refresh lands: a newer one aborts the one before, so
-  // an older answer can't overwrite a newer query's.
-  const refresh = useCallback(async (next?: string | null): Promise<void> => {
+  // an older answer can't overwrite a newer query's. Resolves false for a
+  // refresh a newer one superseded.
+  const refresh = useCallback(async (next?: string | null): Promise<boolean> => {
     const current = latest.current;
     const target = next ?? current.url;
     const propsUrl = blockPropsUrl(
@@ -124,7 +125,7 @@ export function StorefrontBlockHost({
     );
 
     if (null === propsUrl) {
-      return;
+      return true;
     }
 
     if (null !== target) {
@@ -143,15 +144,19 @@ export function StorefrontBlockHost({
       presentation = await fetchBlockPresentation(propsUrl, controller.signal);
     } catch (error) {
       if (controller.signal.aborted) {
-        return;
+        return false;
       }
 
       throw error;
     }
 
-    if (!controller.signal.aborted) {
-      current.onPresentation(presentation);
+    if (controller.signal.aborted) {
+      return false;
     }
+
+    current.onPresentation(presentation);
+
+    return true;
   }, []);
 
   const setErrors = useCallback((bag: string | null, errors: Record<string, string>) => {

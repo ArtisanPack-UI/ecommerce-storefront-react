@@ -131,6 +131,8 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
         }
 
         let answered = false;
+        let left = false;
+        const checkoutPath = window.location.pathname;
 
         router.post(
           url,
@@ -138,8 +140,11 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
           {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
+            onSuccess: (page: { url: string }) => {
               answered = true;
+              // Decided from the page Inertia swapped in, not from React's
+              // commit timing, which differs between Inertia 2 and 3.
+              left = new URL(page.url, window.location.origin).pathname !== checkoutPath;
             },
             onError: (errors: Record<string, string>) => {
               answered = true;
@@ -156,7 +161,7 @@ export function PaymentDriverHost({ setup, token }: PaymentDriverHostProps): Rea
             },
             onFinish: () => {
               // Placed: the confirmation page took the checkout's place.
-              if (!mounted.current) {
+              if (left || !mounted.current) {
                 resolve('left');
 
                 return;
