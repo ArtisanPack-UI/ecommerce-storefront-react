@@ -134,6 +134,9 @@ async function sendJson(
 ): Promise<void> {
   // A write only goes to this site, with its CSRF token.
   if (!isSameOrigin(url)) {
+    options.onError?.({});
+    options.onFinish?.();
+
     return;
   }
 
@@ -171,7 +174,7 @@ async function sendJson(
     ) {
       host.setErrors(bag, {});
       options.onSuccess?.();
-      await host.refresh();
+      await refreshAfterWrite(host);
 
       return;
     }
@@ -181,6 +184,21 @@ async function sendJson(
     options.onError?.({});
   } finally {
     options.onFinish?.();
+  }
+}
+
+/**
+ * Fetches a block again after a write that worked. If that fails the write
+ * still worked, so the block keeps the props it has rather than reporting
+ * an error.
+ *
+ * @param host - The block's host.
+ */
+async function refreshAfterWrite(host: StorefrontBlockHost): Promise<void> {
+  try {
+    await host.refresh();
+  } catch {
+    // The block keeps its props.
   }
 }
 
@@ -196,7 +214,8 @@ function blockRouter(host: StorefrontBlockHost): StorefrontRouter {
       (method: 'post' | 'patch' | 'delete') =>
       (url: string, data: Record<string, unknown>, options: StorefrontVisitOptions = {}): void => {
         // `only` names the storefront page's props, which this page hasn't.
-        const { only: _only, except: _except, onSuccess, ...rest } = options;
+        const { only: _only, except: _except, onSuccess, onError, ...rest } = options;
+        const bag = options.errorBag ?? null;
 
         router.visit(url, {
           ...rest,
@@ -205,8 +224,15 @@ function blockRouter(host: StorefrontBlockHost): StorefrontRouter {
           preserveScroll: true,
           preserveState: true,
           onSuccess: () => {
+            host.setErrors(bag, {});
             onSuccess?.();
-            void host.refresh();
+            void refreshAfterWrite(host);
+          },
+          // The block reads its host's page, not Inertia's, so the errors
+          // Inertia got back go to the host too.
+          onError: (errors: Record<string, string>) => {
+            host.setErrors(bag, errors);
+            onError?.(errors);
           },
         } as never);
       };

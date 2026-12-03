@@ -106,6 +106,12 @@ export function StorefrontBlockHost({
     latest.current = { name, attributes, productId, base, url, onPresentation };
   });
 
+  const pending = useRef<AbortController | null>(null);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  // Only the newest refresh lands: a newer one aborts the one before, so
+  // an older answer can't overwrite a newer query's.
   const refresh = useCallback(async (next?: string | null): Promise<void> => {
     const current = latest.current;
     const target = next ?? current.url;
@@ -125,7 +131,27 @@ export function StorefrontBlockHost({
       setUrl(target);
     }
 
-    current.onPresentation(await fetchBlockPresentation(propsUrl));
+    pending.current?.abort();
+
+    const controller = new AbortController();
+
+    pending.current = controller;
+
+    let presentation: StorefrontBlockPresentation | null;
+
+    try {
+      presentation = await fetchBlockPresentation(propsUrl, controller.signal);
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      throw error;
+    }
+
+    if (!controller.signal.aborted) {
+      current.onPresentation(presentation);
+    }
   }, []);
 
   const setErrors = useCallback((bag: string | null, errors: Record<string, string>) => {
