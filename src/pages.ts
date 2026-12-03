@@ -24,4 +24,16 @@ export const PAGES: Record<string, PageLoader<StorefrontPageComponent>> = {
   'Search/Index': () => import('./pages/Search/Index'),
   'Product/Show': () => import('./pages/Product/Show'),
   'Cart/Index': () => import('./pages/Cart/Index'),
+  // Checkout (#6)
+  'Checkout/Index': () => import('./pages/Checkout/Index'),
+  // Orders and account (#7, #8)
+  'Order/Confirmation': () => import('./pages/Order/Confirmation'),
+  'Order/Lookup': () => import('./pages/Order/Lookup'),
+  'Account/OrderShow': () => import('./pages/Account/OrderShow'),
+  'Account/Dashboard': () => import('./pages/Account/Dashboard'),
+  'Account/Orders': () => import('./pages/Account/Orders'),
+  'Account/Addresses': () => import('./pages/Account/Addresses'),
+  'Account/Downloads': () => import('./pages/Account/Downloads'),
+  'Account/Profile': () => import('./pages/Account/Profile'),
+  'Account/Claim': () => import('./pages/Account/Claim'),
 };

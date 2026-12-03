@@ -5,8 +5,9 @@
  * Mirrors ecommerce-storefront-livewire's `partials/order-totals`. Labels
  * are muted and values sit at the end; a discount reads after a true minus
  * (announced as "Minus"). A `<dl>` can't hold an `<hr>`, so the rows and the
- * total are two lists either side of the divider. The cart page and the
- * checkout summary share it.
+ * total are two lists either side of the divider. The cart page, the
+ * checkout summary and a placed order's summary share it; a placed order's
+ * refunds follow the total.
  *
  * @since 1.0.0
  */
@@ -15,6 +16,7 @@ import {
   __,
   type StorefrontCartTotals,
   type StorefrontMoney,
+  type StorefrontOrderTotals,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Divider } from '@artisanpack-ui/react';
 import type { ReactElement } from 'react';
@@ -27,7 +29,8 @@ import { Money } from '../components/Money';
  * @since 1.0.0
  */
 export interface OrderTotalsProps {
-  totals: StorefrontCartTotals;
+  /** A cart's totals, or a placed order's (which may carry `refunded`). */
+  totals: StorefrontCartTotals | StorefrontOrderTotals;
   /** Replaces "Calculated at checkout" for a shipping cost that isn't known yet. */
   shippingPending?: string | null;
   /** Replaces "Calculated at checkout" for tax that isn't known yet. */
@@ -59,6 +62,7 @@ export function OrderTotals({
 }: OrderTotalsProps): ReactElement {
   const { shipping, tax } = totals;
   const calculatedAtCheckout = __('Calculated at checkout');
+  const refunded = 'refunded' in totals ? totals.refunded : null;
 
   return (
     <div className="ec-totals" data-cart-totals="">
@@ -142,6 +146,17 @@ export function OrderTotals({
             <Money money={totals.total} data-cart-total="" />
           </dd>
         </div>
+
+        {null !== refunded && (refunded.amount ?? 0) > 0 ? (
+          <div className="ec-totals__row" data-order-refunded="">
+            <dt>{__('Refunded')}</dt>
+            <dd>
+              <span className="apui-sr-only">{__('Minus')}</span>
+              <span aria-hidden="true">&minus;</span>
+              <Money money={unsigned(refunded)} />
+            </dd>
+          </div>
+        ) : null}
       </dl>
     </div>
   );

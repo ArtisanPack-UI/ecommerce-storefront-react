@@ -10,8 +10,9 @@
  */
 
 import type { StorefrontProductCard } from '@artisanpack-ui/ecommerce-storefront-core';
-import { router } from '@inertiajs/react';
 import { useState } from 'react';
+
+import { useStorefrontRouter } from '../internal/storefrontRouter';
 
 /**
  * The quick add state.
@@ -35,6 +36,7 @@ export interface QuickAdd {
  */
 export function useQuickAdd(url: string | null): QuickAdd {
   const [pending, setPending] = useState<number | null>(null);
+  const visits = useStorefrontRouter();
 
   return {
     pending,
@@ -43,7 +45,7 @@ export function useQuickAdd(url: string | null): QuickAdd {
         return;
       }
 
-      router.post(
+      visits.post(
         url,
         { product_id: card.id },
         {

@@ -4,7 +4,9 @@
  * The wrapper makes sure the client registries exist (firing
  * `ap.ecommerceStorefront.register` once) and passes the page's props
  * through the `ap.ecommerceStorefront.pageProps` filter before the page
- * renders.
+ * renders. A page rendered through a visual-editor template draws the
+ * template's block tree in place of its own content, once a template
+ * renderer is set (`setStorefrontTemplateRenderer()`).
  *
  * @since 1.0.0
  */
@@ -13,17 +15,22 @@ import { applyFilters } from '@artisanpack-ui/hooks-js';
 import { HOOKS } from '@artisanpack-ui/ecommerce-storefront-core';
 import { useMemo, type ComponentType, type ReactElement, type ReactNode } from 'react';
 
+import { getStorefrontTemplateRenderer, StorefrontTemplateContent } from './blocks/templates';
 import { registerBuiltIns } from './builtIns';
 import { getRegistries } from './registries';
+import { useStorefrontTemplate } from './useStorefront';
 
 /**
- * A page component, with Inertia's optional persistent `layout`.
+ * A page component, with Inertia's optional persistent `layout`: a
+ * function that wraps the page element (`storefrontLayout`,
+ * `checkoutLayout`). Typed so a resolver returning these pages is accepted
+ * by `createInertiaApp({ resolve })` in Inertia 2 and 3.
  *
  * @since 1.0.0
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type StorefrontPageComponent<TProps = any> = ComponentType<TProps> & {
-  layout?: unknown;
+  layout?: (page: ReactNode) => ReactNode;
 };
 
 /**
@@ -66,6 +73,12 @@ export function withStorefrontPage<TProps extends object>(
     getRegistries();
 
     const filtered = useMemo(() => filterPageProps(props, pageName), [props]);
+    const template = useStorefrontTemplate();
+    const renderTemplate = getStorefrontTemplateRenderer();
+
+    if (null !== template && null !== renderTemplate) {
+      return <StorefrontTemplateContent template={template} render={renderTemplate} />;
+    }
 
     return <Page {...filtered} />;
   }
@@ -75,7 +88,7 @@ export function withStorefrontPage<TProps extends object>(
   const wrapped = StorefrontPage as StorefrontPageComponent<TProps>;
 
   if (undefined !== Page.layout) {
-    wrapped.layout = Page.layout as (page: ReactNode) => ReactNode;
+    wrapped.layout = Page.layout;
   }
 
   return wrapped;

@@ -28,7 +28,12 @@ import { storefrontLayout } from '../../layout/StorefrontLayout';
 export default function CatalogCategoryShow({
   category,
   listing,
-}: CatalogCategoryShowPageProps): ReactElement {
+  headingLevel = 1,
+}: CatalogCategoryShowPageProps & {
+  /** 2 under a template's own `<h1>` (the Product Catalog block). */
+  headingLevel?: 1 | 2;
+}): ReactElement {
+  const Heading = 2 === headingLevel ? 'h2' : 'h1';
   const all = __('All :category', { category: category.name });
 
   return (
@@ -45,7 +50,7 @@ export default function CatalogCategoryShow({
       >
         <div className="ec-category-hero__body">
           <p className="ec-category-hero__eyebrow">{__('Category')}</p>
-          <h1 className="ec-category-hero__title">{category.name}</h1>
+          <Heading className="ec-category-hero__title">{category.name}</Heading>
 
           {null !== category.description ? (
             <div

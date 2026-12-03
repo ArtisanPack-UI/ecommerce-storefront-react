@@ -333,7 +333,7 @@ function Footer(): ReactElement {
         </div>
 
         <div className="ec-footer__bottom">
-          <p className="ec-footer__copyright">
+          <p className="ec-footer__copyright" suppressHydrationWarning>
             &copy; {new Date().getFullYear()} {store.name}
           </p>
           <div className="ec-footer__settings">

@@ -43,9 +43,9 @@ import {
   Select,
   Skeleton,
 } from '@artisanpack-ui/react';
-import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../internal/storefrontRouter';
 import { EmptyState } from '../components/EmptyState';
 import { ProductCard } from '../components/ProductCard';
 import { CatalogFilters } from './CatalogFilters';
@@ -115,6 +115,7 @@ export function CatalogListing({
   // replaced), so the Filters button's aria-controls reads the real id.
   const [drawerId, setDrawerId] = useState<string | undefined>(undefined);
   const quickAdd = useQuickAdd(listing.addToCartUrl);
+  const visits = useStorefrontRouter();
 
   // The latest draft, for changes that run later than the render they were
   // made in (the price range's debounce): building on a stale draft would
@@ -172,7 +173,7 @@ export function CatalogListing({
   const visit = (url: string, focus: FocusAfter = null): void => {
     clearTimeout(timer.current);
     focusAfter.current = focus;
-    router.get(
+    visits.get(
       url,
       {},
       {

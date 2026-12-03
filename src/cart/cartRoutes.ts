@@ -72,24 +72,31 @@ export function cartActionUrl(cartUrl: string, path: string): string {
 }
 
 /**
- * The headers Laravel's CSRF check reads: the root view's `csrf-token`
- * meta tag, else the `XSRF-TOKEN` cookie.
+ * The headers Laravel's CSRF check reads: the `XSRF-TOKEN` cookie, else
+ * the root view's `csrf-token` meta tag. The cookie comes first because
+ * Laravel refreshes it on every response, while Inertia visits never
+ * replace the meta tag, so after the session's token changes (signing
+ * out, then shopping on as a guest) the tag is out of date.
  *
  * @returns The header.
  */
-function csrfHeaders(): Record<string, string> {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
-
-  if (undefined !== meta && '' !== meta) {
-    return { 'X-CSRF-TOKEN': meta };
-  }
-
+export function csrfHeaders(): Record<string, string> {
   const cookie = document.cookie
     .split('; ')
     .find((part) => part.startsWith('XSRF-TOKEN='))
     ?.slice('XSRF-TOKEN='.length);
 
-  return undefined === cookie ? {} : { 'X-XSRF-TOKEN': decodeURIComponent(cookie) };
+  if (undefined !== cookie && '' !== cookie) {
+    try {
+      return { 'X-XSRF-TOKEN': decodeURIComponent(cookie) };
+    } catch {
+      // A malformed cookie: fall back to the meta tag.
+    }
+  }
+
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+
+  return undefined === meta || '' === meta ? {} : { 'X-CSRF-TOKEN': meta };
 }
 
 /**

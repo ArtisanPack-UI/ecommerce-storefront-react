@@ -38,6 +38,12 @@ export interface RecentlyViewedProps {
   columns?: number | null;
   /** A heading in place of "Recently viewed". */
   heading?: string | null;
+  /**
+   * With `data`, load the row again from the route and show it in place of
+   * `data` (the Recently Viewed block: its props were built when the page
+   * was, and a page restored from history would show a stale row).
+   */
+  refresh?: boolean;
 }
 
 /**
@@ -55,6 +61,7 @@ export function RecentlyViewed({
   limit = null,
   columns = null,
   heading = null,
+  refresh = false,
 }: RecentlyViewedProps): ReactElement {
   const { routes } = useStorefront();
   const route =
@@ -63,7 +70,7 @@ export function RecentlyViewed({
       ? null
       : `${routes.storefront.base.replace(/\/$/, '')}/recently-viewed`);
   const target =
-    null === data && null !== route
+    (null === data || refresh) && null !== route
       ? recentlyViewedUrl(route, { product: productId, limit, columns, heading })
       : null;
   const [fetched, setFetched] = useState<{
@@ -91,7 +98,9 @@ export function RecentlyViewed({
 
   const loaded: StorefrontRecentlyViewed | null | undefined =
     null !== data
-      ? data
+      ? null !== target && fetched?.url === target && null !== fetched.row
+        ? fetched.row
+        : data
       : null === target
         ? null
         : fetched?.url === target

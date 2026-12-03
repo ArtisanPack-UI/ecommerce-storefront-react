@@ -59,6 +59,14 @@ createInertiaApp({
 
 Satellites and hosts register components and filter props and toasts through `@artisanpack-ui/hooks-js` (`HOOKS.register`, `HOOKS.pageProps`, `HOOKS.toast` from `-core`). See [Client Hooks](https://github.com/ArtisanPack-UI/ecommerce-storefront-inertia/blob/main/docs/extending/client-hooks.md).
 
+## Server-side rendering and SEO
+
+Server-side rendering is optional, and every page works without it. Each page's title, description, canonical URL, robots rule, Open Graph tags and JSON-LD reach the HTML either way. On a full page load the root view prints them on the server. On every visit the layout renders the shared `ecommerceStorefront.seo` prop with Inertia's `<Head>`, keyed so the root view's tags are replaced, not duplicated.
+
+The tradeoff without SSR: the server sends the `<head>` but an empty app element, so crawlers that don't run JavaScript see the tags but not the page body. With SSR the body is in the HTML too, and the first paint is faster.
+
+To turn it on, run `php artisan ecommerce-storefront-inertia:install --stack=react --ssr`. It prints a client entry that hydrates with `hydrateRoot()`, plus an SSR entry. In the SSR entry, call `loadPageTranslations(page)` inside `setup`, so each request renders in its own locale. See [Server-Side Rendering](https://github.com/ArtisanPack-UI/ecommerce-storefront-inertia/blob/main/docs/installation/server-side-rendering.md) and [SEO](https://github.com/ArtisanPack-UI/ecommerce-storefront-inertia/blob/main/docs/seo.md).
+
 ## Development
 
 ```bash

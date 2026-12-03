@@ -17,12 +17,14 @@ import {
   type StorefrontRelatedProducts,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Button, Card, Skeleton as Bone } from '@artisanpack-ui/react';
-import { Deferred, router, usePage } from '@inertiajs/react';
-import { useRef, useState, type ReactElement } from 'react';
+import { Deferred } from '@inertiajs/react';
+import { useContext, useRef, useState, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../../internal/storefrontRouter';
 import { cartWriteOnly } from '../../cart/cartRoutes';
 import { ProductCard } from '../../components/ProductCard';
-import { useStorefront } from '../../useStorefront';
+import { StorefrontPageContext } from '../../internal/pageContext';
+import { useStorefront, useStorefrontPage } from '../../useStorefront';
 
 /**
  * Props for {@link RelatedProducts}.
@@ -80,11 +82,18 @@ export function RelatedProducts({
   limit = null,
   addToCartUrl,
 }: RelatedProductsProps): ReactElement {
-  const { component } = usePage();
+  const { component, props } = useStorefrontPage();
+  const inBlock = null !== useContext(StorefrontPageContext);
   const title =
     null !== heading && '' !== heading.trim()
       ? heading
       : relatedHeading(type, 'EcommerceStorefront/Cart/Index' === component);
+
+  // A Single Product block's props carry the suggestions straight away, and
+  // Inertia's <Deferred> would read the host page's props instead.
+  if (inBlock && undefined !== props.relatedProducts) {
+    return <RelatedProductsLoaded sectionKey={sectionKey} addToCartUrl={addToCartUrl} />;
+  }
 
   return (
     <Deferred
@@ -106,7 +115,7 @@ function RelatedProductsLoaded({
   sectionKey,
   addToCartUrl,
 }: Pick<RelatedProductsProps, 'sectionKey' | 'addToCartUrl'>): ReactElement {
-  const all = usePage().props.relatedProducts as
+  const all = useStorefrontPage().props.relatedProducts as
     Record<string, StorefrontRelatedProducts> | undefined;
   const related = all?.[sectionKey];
 
@@ -142,11 +151,12 @@ export function RelatedProductsRow({
   addToCartUrl,
 }: RelatedProductsRowProps): ReactElement {
   const { routes } = useStorefront();
-  const page = usePage();
+  const page = useStorefrontPage();
   const component = page.component;
   const product = page.props.product as { id?: number } | null | undefined;
   const list = useRef<HTMLUListElement>(null);
   const [pending, setPending] = useState<number | null>(null);
+  const visits = useStorefrontRouter();
   const headingId = `ec-related-${related.type}-${product?.id ?? 'cart'}`;
   const quickAddUrl =
     addToCartUrl ??
@@ -177,7 +187,7 @@ export function RelatedProductsRow({
       return;
     }
 
-    router.post(
+    visits.post(
       quickAddUrl,
       { product_id: card.id, quantity: 1 },
       {

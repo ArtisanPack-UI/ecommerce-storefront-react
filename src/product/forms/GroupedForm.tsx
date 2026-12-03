@@ -22,6 +22,7 @@ import { Price } from '../../components/Price';
 import { StockStatus } from '../../components/StockStatus';
 import { useStorefront } from '../../useStorefront';
 import { AddToCart } from '../AddToCart';
+import { usePurchaseFormContext } from '../PurchaseFormContext';
 import { PURCHASE_ERROR_BAG, useErrorBag, useStorefrontPost } from '../support';
 
 /**
@@ -79,6 +80,7 @@ export function groupedSummary(
 export function GroupedForm(props: StorefrontGroupedFormProps): ReactElement {
   const formId = `ec-product-${props.productId}`;
   const { locale } = useStorefront();
+  const { buttonText = null } = usePurchaseFormContext();
   const errors = useErrorBag(PURCHASE_ERROR_BAG);
   const [quantities, setQuantities] = useState<Record<string, number | null>>({});
   const { post, processing } = useStorefrontPost(PURCHASE_ERROR_BAG);
@@ -223,7 +225,7 @@ export function GroupedForm(props: StorefrontGroupedFormProps): ReactElement {
         processing={processing}
         showQuantity={false}
         blockedReason={__('None of these products are in stock.')}
-        buttonLabel={__('Add selected to cart')}
+        buttonLabel={buttonText ?? __('Add selected to cart')}
         priceOnButton={false}
       />
     </div>

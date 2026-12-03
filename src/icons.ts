@@ -14,6 +14,7 @@ import { registerIcons, resolveIcon } from '@artisanpack-ui/behavior/icons';
  * @since 1.0.0
  */
 export const STOREFRONT_ICONS: Readonly<Record<string, string>> = {
+  'circle-x': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   'credit-card':
     '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',

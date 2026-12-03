@@ -29,14 +29,14 @@ import {
   Rating,
   ValidationSummary,
 } from '@artisanpack-ui/react';
-import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../../internal/storefrontRouter';
 import { EmptyState } from '../../components/EmptyState';
 import { Field } from '../../components/Field';
 import { RatingInput } from '../../components/RatingInput';
 import { cx } from '../../internal/classes';
-import { useStorefront } from '../../useStorefront';
+import { useStorefront, useStorefrontPage } from '../../useStorefront';
 import { REVIEW_ERROR_BAG, useErrorBag, useStorefrontPost, visitWithQuery } from '../support';
 
 /**
@@ -56,6 +56,12 @@ export interface ReviewsProps extends StorefrontProductReviews {
   productId?: number;
   /** A review was just submitted (the page's `feedback.reviewSubmitted`). */
   reviewSubmitted?: { published: boolean } | null;
+  /**
+   * Whether the section offers the review form (the Reviews block's
+   * `showForm`). Off, it drops the button, the thank-you notice and the
+   * eligibility line.
+   */
+  allowForm?: boolean;
 }
 
 /**
@@ -69,6 +75,7 @@ export interface ReviewsProps extends StorefrontProductReviews {
 export function Reviews({
   productId = 0,
   reviewSubmitted = null,
+  allowForm = true,
   histogram,
   total,
   average,
@@ -83,11 +90,12 @@ export function Reviews({
   submitUrl,
 }: ReviewsProps): ReactElement {
   const { locale } = useStorefront();
-  const { url } = usePage();
+  const { url } = useStorefrontPage();
+  const visits = useStorefrontRouter();
   const formId = `ec-review-form-${productId}`;
   const headingId = `ec-reviews-${productId}-heading`;
   const submitted = null !== reviewSubmitted;
-  const canWrite = canReview && !submitted;
+  const canWrite = allowForm && canReview && !submitted;
   const [formOpen, setShowForm] = useState(false);
   // The thank-you notice replaces the form.
   const showForm = formOpen && !submitted;
@@ -107,6 +115,7 @@ export function Reviews({
         [pagination.pageName]: null,
       },
       reload,
+      visits,
     );
   };
 
@@ -139,7 +148,7 @@ export function Reviews({
         ) : null}
       </div>
 
-      {submitted ? (
+      {!allowForm ? null : submitted ? (
         <SubmittedNotice published={reviewSubmitted.published} />
       ) : !canReview && null !== reason ? (
         <p className="ec-reviews__ineligible" data-review-cta="" data-review-ineligible="">
@@ -306,7 +315,12 @@ export function Reviews({
                 summary
                 summaryLabel={__('Showing {from} to {to} of {total} reviews')}
                 onPageChange={(page) =>
-                  visitWithQuery(url, { [pagination.pageName]: 1 === page ? null : page }, reload)
+                  visitWithQuery(
+                    url,
+                    { [pagination.pageName]: 1 === page ? null : page },
+                    reload,
+                    visits,
+                  )
                 }
               />
             </>

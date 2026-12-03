@@ -29,6 +29,11 @@ export interface PurchaseFormContextValue {
   announcement: string | null;
   /** The "Notify me" signup just succeeded. */
   notifySubscribed: boolean;
+  /**
+   * The Add-to-Cart block's button text, replacing "Add to cart" (and the
+   * grouped and bundled forms' own labels); null for the default.
+   */
+  buttonText?: string | null;
 }
 
 /**

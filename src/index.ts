@@ -187,3 +187,147 @@ export type { OrderTotalsProps } from './cart/OrderTotals';
 export { ShippingEstimate } from './cart/ShippingEstimate';
 export type { ShippingEstimateProps } from './cart/ShippingEstimate';
 export { useFocusAfterChange } from './cart/useFocusAfterChange';
+// Checkout (#6)
+export { Checkout } from './checkout/Checkout';
+export type { CheckoutProps, CheckoutStepComponentProps } from './checkout/Checkout';
+export { CheckoutErrorSummary } from './checkout/CheckoutErrorSummary';
+export { CheckoutOrderSummary } from './checkout/CheckoutOrderSummary';
+export type { CheckoutOrderSummaryProps } from './checkout/CheckoutOrderSummary';
+export { CheckoutStepSummary } from './checkout/CheckoutStepSummary';
+export type { CheckoutStepSummaryProps } from './checkout/CheckoutStepSummary';
+export { Placement } from './checkout/Placement';
+export type { PlacementProps } from './checkout/Placement';
+export { addressLines, shipToLine } from './checkout/addressLines';
+export { requestStepFocus, stepUrl, useCheckout } from './checkout/checkoutState';
+export type {
+  CheckoutContextValue,
+  CheckoutPostCallbacks,
+  CheckoutPostMode,
+} from './checkout/checkoutState';
+export { AddressStep } from './checkout/steps/AddressStep';
+export { ContactStep } from './checkout/steps/ContactStep';
+export { PaymentStep } from './checkout/steps/PaymentStep';
+export { ReviewStep } from './checkout/steps/ReviewStep';
+export { ShippingStep } from './checkout/steps/ShippingStep';
+export { PaymentDriverHost } from './checkout/payment/PaymentDriverHost';
+export type { PaymentDriverHostProps } from './checkout/payment/PaymentDriverHost';
+export { RedirectPayment } from './checkout/payment/RedirectPayment';
+export { StripePayment } from './checkout/payment/StripePayment';
+export type { StripePaymentProps } from './checkout/payment/StripePayment';
+export {
+  CORE_PAYMENT_DRIVERS,
+  registerPaymentDrivers,
+} from './checkout/payment/registerPaymentDrivers';
+export {
+  createStripePaymentElementDriver,
+  stripeAppearance,
+} from './checkout/payment/stripeDriver';
+export type { StripeDriverCallbacks, StripeLoader } from './checkout/payment/stripeDriver';
+export { usePaymentDriver } from './checkout/payment/usePaymentDriver';
+export type {
+  PaymentDriverComponentProps,
+  PaymentDriverFailure,
+  PaymentDriverStatus,
+  PaymentReportOutcome,
+  UsePaymentDriver,
+} from './checkout/payment/usePaymentDriver';
+// Orders and account (#7, #8)
+export { OrderConfirmation } from './order/OrderConfirmation';
+export type { OrderConfirmationViewProps } from './order/OrderConfirmation';
+export { OrderDetails, OrderStatusBadge } from './order/OrderDetails';
+export type { OrderDetailsProps } from './order/OrderDetails';
+export { OrderLookup } from './order/OrderLookup';
+export type { OrderLookupViewProps } from './order/OrderLookup';
+export { OrderLookupLink } from './order/OrderLookupLink';
+export type { OrderLookupLinkProps } from './order/OrderLookupLink';
+export { OrderShow } from './order/OrderShow';
+export type { OrderShowProps } from './order/OrderShow';
+export { AccountShell } from './account/AccountShell';
+export type { AccountShellProps } from './account/AccountShell';
+export { AccountDashboard } from './account/AccountDashboard';
+export type { AccountDashboardViewProps } from './account/AccountDashboard';
+export { AccountOrders } from './account/AccountOrders';
+export type { AccountOrdersViewProps } from './account/AccountOrders';
+export { AccountAddresses } from './account/AccountAddresses';
+export type { AccountAddressesViewProps } from './account/AccountAddresses';
+export { AccountDownloads } from './account/AccountDownloads';
+export type { AccountDownloadsViewProps } from './account/AccountDownloads';
+export { AccountProfile } from './account/AccountProfile';
+export type { AccountProfileViewProps } from './account/AccountProfile';
+export { AccountClaim } from './account/AccountClaim';
+export type { AccountClaimViewProps } from './account/AccountClaim';
+// Visual-editor blocks (#9)
+export { useStorefrontPage } from './useStorefront';
+export type { StorefrontPageSnapshot } from './useStorefront';
+export {
+  BlockSampleNotice,
+  STOREFRONT_BLOCK_PREFIX,
+  STOREFRONT_BLOCKS,
+  StorefrontBlock,
+  StorefrontBlockBody,
+  getStorefrontBlock,
+  registerStorefrontBlock,
+  resetStorefrontBlocks,
+  storefrontBlockNames,
+  storefrontBlockSlug,
+} from './blocks/StorefrontBlock';
+export type { StorefrontBlockProps } from './blocks/StorefrontBlock';
+export type { StorefrontBlockComponent, StorefrontBlockComponentProps } from './blocks/types';
+export { BlockPage } from './blocks/BlockPage';
+export type { BlockPageProps } from './blocks/BlockPage';
+export {
+  StorefrontBlockRoot,
+  configureStorefrontBlocks,
+  fallbackSharedProps,
+  resetStorefrontBlockSettings,
+  storefrontBlockSettings,
+} from './blocks/blockRoot';
+export type { StorefrontBlockRootProps, StorefrontBlockSettings } from './blocks/blockRoot';
+export { CategoryGridBlock, ProductCatalogBlock, ProductGridBlock } from './blocks/catalogBlocks';
+export {
+  AddToCartBlock,
+  ProductGalleryBlock,
+  ProductPriceBlock,
+  ProductReviewsBlock,
+  RecentlyViewedBlock,
+  RelatedProductsBlock,
+  SingleProductBlock,
+} from './blocks/productBlocks';
+export {
+  CHECKOUT_PAGE,
+  CartContentsBlock,
+  CartPreview,
+  CheckoutPreview,
+  CheckoutStepsBlock,
+} from './blocks/cartBlocks';
+export type { CartPreviewProps, CheckoutPreviewProps } from './blocks/cartBlocks';
+export {
+  BLOCK_ATTRIBUTES_MAX_BYTES,
+  StorefrontBlockRenderer,
+  blockPropsEndpoint,
+  blockPropsUrl,
+  fetchBlockPresentation,
+  publicBlockAttributes,
+  registerStorefrontBlockRenderers,
+  useBlockPresentation,
+} from './blocks/renderers';
+export type { BlockPresentationState, StorefrontBlockRendererProps } from './blocks/renderers';
+export {
+  BLOCK_ISLAND_HYDRATED,
+  BLOCK_ISLAND_NAME,
+  BLOCK_ISLAND_SELECTOR,
+  hydrateStorefrontBlocks,
+  readBlockIsland,
+} from './blocks/islands';
+export type { HydrateStorefrontBlocksOptions, StorefrontBlockIsland } from './blocks/islands';
+export {
+  BLOCK_CLIENT_ID_ATTRIBUTE,
+  StorefrontTemplateContent,
+  getStorefrontTemplateRenderer,
+  setStorefrontTemplateRenderer,
+  storefrontTemplateTree,
+} from './blocks/templates';
+export type {
+  StorefrontTemplateContentProps,
+  StorefrontTemplateRenderer,
+} from './blocks/templates';

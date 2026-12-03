@@ -35,7 +35,8 @@ describe('postJson', () => {
     expect(init.headers).toMatchObject({ 'X-CSRF-TOKEN': 'token-1', Accept: 'application/json' });
   });
 
-  it('falls back to the XSRF cookie, and copes with a non-JSON answer or a failed request', async () => {
+  it('prefers the XSRF cookie over a stale meta tag, and copes with a non-JSON answer or a failed request', async () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="stale">';
     document.cookie = 'XSRF-TOKEN=abc%3D';
     const fetch = vi
       .spyOn(globalThis, 'fetch')
@@ -44,6 +45,7 @@ describe('postJson', () => {
 
     await expect(postJson('/x', {})).resolves.toEqual({ status: 500, body: null });
     expect(fetch.mock.calls[0]![1]!.headers).toMatchObject({ 'X-XSRF-TOKEN': 'abc=' });
+    expect(fetch.mock.calls[0]![1]!.headers).not.toHaveProperty('X-CSRF-TOKEN');
     await expect(postJson('/x', {})).resolves.toEqual({ status: 0, body: null });
   });
 

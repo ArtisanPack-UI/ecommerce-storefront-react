@@ -21,9 +21,9 @@ import {
   type StorefrontShippingRate,
 } from '@artisanpack-ui/ecommerce-storefront-core';
 import { Button, Icon, RadioGroup } from '@artisanpack-ui/react';
-import { router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactElement } from 'react';
 
+import { useStorefrontRouter } from '../internal/storefrontRouter';
 import { Field } from '../components/Field';
 import { showResponseToasts } from '../toasts';
 import { cartActionUrl, postJson } from './cartRoutes';
@@ -123,6 +123,7 @@ export function ShippingEstimate({
   const [selectedRate, setSelectedRate] = useState<string | null>(estimate.selectedRate);
   const [fieldErrors, setFieldErrors] = useState<EstimateErrors>({});
   const [quoting, setQuoting] = useState(false);
+  const visits = useStorefrontRouter();
   const rateError = fieldErrors.rate ?? errors.rate ?? null;
 
   const changeCountry = (next: string): void => {
@@ -177,7 +178,7 @@ export function ShippingEstimate({
 
   const chooseRate = (rate: string): void => {
     setSelectedRate(rate);
-    router.post(
+    visits.post(
       cartActionUrl(cartUrl, 'shipping'),
       { country, region, postcode, rate },
       { preserveScroll: true, preserveState: true },
