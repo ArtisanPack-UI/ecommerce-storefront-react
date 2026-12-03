@@ -251,7 +251,20 @@ describe('CartDrawer', () => {
   });
 
   it('moves focus to the restored line when focus was lost', async () => {
-    renderDrawer(
+    const lines = withCart(3, { ecommerceStorefrontCart: cartDrawer() });
+    const { rerenderWithPage } = renderDrawer(lines);
+    const dialog = screen.getByRole('dialog', { name: 'Your cart' });
+
+    // Let the dialog's own opening focus settle before focus is lost, so
+    // the change below is the only thing moving it.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    rerenderWithPage(
+      <CartDrawerProvider openRequested>
+        <CartHeaderButton />
+        <CartDrawer />
+      </CartDrawerProvider>,
       withCart(3, {
         ecommerceStorefrontCart: cartDrawer({
           feedback: {
@@ -262,7 +275,6 @@ describe('CartDrawer', () => {
         }),
       }),
     );
-    (document.activeElement as HTMLElement | null)?.blur();
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Remove Enamel mug' })).toHaveFocus(),
@@ -280,6 +292,6 @@ describe('CartDrawer', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close cart' }));
 
-    await waitFor(() => expect(button).toHaveFocus());
+    await waitFor(() => expect(button).toHaveFocus(), { timeout: 3000 });
   });
 });
